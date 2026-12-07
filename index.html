@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SocialType</title>
+<meta name="description" content="Учись печатать быстро: путь от новичка до профи, подсказка рук на клавиатуре, тест скорости и практика в чате.">
+<meta name="theme-color" content="#2f5bff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=12">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#path" aria-label="SocialType — на главную">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="18" rx="5" fill="var(--brand)"/><rect x="6" y="11" width="4" height="4" rx="1" fill="#fff"/><rect x="12" y="11" width="4" height="4" rx="1" fill="#fff"/><rect x="18" y="11" width="4" height="4" rx="1" fill="#fff"/><rect x="24" y="11" width="2" height="4" rx="1" fill="#fff"/><rect x="9" y="18" width="14" height="3" rx="1.5" fill="var(--accent)"/></svg>
+    <span>Social<b>Type</b></span>
+  </a>
+  <nav class="nav">
+    <a data-nav="path" href="#path">Путь</a>
+    <a data-nav="test" href="#test">Тест скорости</a>
+    <a data-nav="chat" href="#chat">Чат-практика</a>
+    <a data-nav="stats" href="#stats">Прогресс</a>
+  </nav>
+  <button class="snd" id="thm" aria-label="Тема">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/><g class="sun" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
+  </button>
+  <a class="snd" id="gear" href="#settings" aria-label="Настройки" data-nav="settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 4.6l1.9 1.5-2 3.4-2.3-.9a7.6 7.6 0 0 1-2 1.2l-.4 2.4h-4l-.3-2.4a7.6 7.6 0 0 1-2-1.2l-2.3.9-2-3.4 1.9-1.5a7.7 7.7 0 0 1 0-2.3L1.7 9.4l2-3.4 2.3.9a7.6 7.6 0 0 1 2-1.2L8.4 3.3h4l.4 2.4a7.6 7.6 0 0 1 2 1.2l2.3-.9 2 3.4-1.9 1.5a7.7 7.7 0 0 1 0 2.3z" fill="currentColor"/></svg>
+  </a>
+  <button class="snd" id="snd" aria-label="Звук печати" title="Звук печати">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <div class="lang" role="group" aria-label="Раскладка">
+    <button data-l="ru">RU</button><button data-l="en">EN</button>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<nav class="tabbar" aria-label="Разделы">
+  <a data-nav="path" href="#path"><svg viewBox="0 0 24 24"><path d="M5 20c0-5 14-4 14-9S9 6 9 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="5" cy="20" r="2"/><circle cx="9" cy="4" r="2"/></svg>Путь</a>
+  <a data-nav="test" href="#test"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13l4-4M10 2h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Тест</a>
+  <a data-nav="chat" href="#chat"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Чат</a>
+  <a data-nav="stats" href="#stats"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Прогресс</a>
+  <a data-nav="settings" href="#settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Настройки</a>
+</nav>
+
+<textarea id="cap" aria-label="Поле для печати" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+
+<script src="js/data.js?v=12"></script>
+<script src="js/engine.js?v=12"></script>
+<script src="js/keyboard.js?v=12"></script>
+<script src="js/test.js?v=12"></script>
+<script src="js/chat.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
+</body>
+</html>

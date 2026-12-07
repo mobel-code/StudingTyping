@@ -1,0 +1,15 @@
+{
+  "name": "SocialType — быстрая печать",
+  "short_name": "SocialType",
+  "description": "Учись печатать быстро: уроки, тест скорости и практика в чате.",
+  "start_url": "./#path",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#2f5bff",
+  "lang": "ru",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

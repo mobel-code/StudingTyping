@@ -1,0 +1,425 @@
+/* SocialType — маршруты, путь обучения, уроки, прогресс */
+'use strict';
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const view = () => $('#view');
+let cleanup = [];
+const onLeave = fn => cleanup.push(fn);
+
+const S = Store.load();
+const layout = () => S.layout;
+
+/* ---------- Маршрутизация по #hash ---------- */
+const ROUTES = { path: renderPath, test: renderTest, chat: renderChat, stats: renderStats, settings: renderSettings };
+function leave() {
+  cleanup.forEach(f => { try { f(); } catch (e) { /* ignore */ } }); cleanup = [];
+  Input.handler = null;
+}
+function route() {
+  leave();
+  const h = location.hash.slice(1) || 'test';
+  const name = h.startsWith('lesson-') ? 'path' : (ROUTES[h] ? h : 'test');
+  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
+  document.body.dataset.view = h.startsWith('lesson-') ? 'lesson' : name;
+  if (h.startsWith('lesson-')) renderLesson(h.slice(7));
+  else (ROUTES[h] || renderTest)();
+  window.scrollTo(0, 0);
+  if (typeof syncBars === 'function') syncBars();
+}
+addEventListener('hashchange', route);
+
+/* Переключатель раскладки RU / EN */
+function syncLayoutSwitch() {
+  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === S.layout));
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.lang button');
+  if (b) { S.layout = b.dataset.l; Store.save(); syncLayoutSwitch(); route(); }
+});
+
+/* Звук печати: вкл/выкл */
+function syncSound() { const b = $('#snd'); if (b) b.setAttribute('aria-pressed', S.sound !== false); }
+document.addEventListener('click', e => {
+  if (!e.target.closest('#snd')) return;
+  S.sound = S.sound === false; Store.save(); syncSound();
+  if (S.sound) Sound.play('ok');
+  Input.focus();
+});
+
+/* Клик по области печати — фокус на скрытое поле (на телефоне откроет клавиатуру) */
+document.addEventListener('pointerup', e => {
+  if (e.target.closest('[data-type-area]') && !e.target.closest('button, a, input, select')) Input.focus();
+});
+
+function levelOf(xp) { let lvl = 1, need = 100, left = xp; while (left >= need) { left -= need; lvl++; need = Math.round(need * 1.25); } return { lvl, left, need }; }
+const lessonKey = id => `${S.layout}:${id}`;
+const lessonRes = id => S.lessons[lessonKey(id)];
+function isOpen(idx) { return idx === 0 || !!lessonRes(ALL_LESSONS[idx - 1].id)?.stars; }
+function nextLesson() { const i = ALL_LESSONS.findIndex(l => !lessonRes(l.id)?.stars); return ALL_LESSONS[i < 0 ? ALL_LESSONS.length - 1 : i]; }
+const starsHtml = n => `<span class="stars" aria-label="${n} из 3 звёзд">${[1, 2, 3].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
+
+/* ---------- Путь обучения ---------- */
+function renderPath() {
+  const done = ALL_LESSONS.filter(l => lessonRes(l.id)?.stars).length;
+  const nx = nextLesson(), lv = levelOf(S.xp);
+  let idx = 0;
+  view().innerHTML = `
+  <section class="hero band">
+    <div class="hero-text">
+      <p class="kicker">Раскладка: ${LAYOUTS[S.layout].name}</p>
+      <h1>Путь от первой клавиши до профи</h1>
+      <p class="lead">Пять уровней — от <b>Beginner</b> до <b>Professional</b>. Подсказка рук показывает, каким пальцем жать, а чат-практика учит быстро отвечать в переписке.</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#lesson-${nx.id}">${done ? 'Продолжить' : 'Начать'}: ${esc(lessonTitle(nx, S.layout))}</a>
+        <a class="btn ghost" href="#test">Проверить скорость</a>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat big"><b>${S.best || '—'}</b><span>лучшая скорость, WPM</span></div>
+      <div class="stat"><b>${done}/${ALL_LESSONS.length}</b><span>уроков пройдено</span></div>
+      <div class="stat"><b>${S.streak.count || 0}</b><span>дней подряд</span></div>
+      <div class="stat"><b>ур. ${lv.lvl}</b><span>${lv.left}/${lv.need} XP</span><div class="meter"><i style="width:${lv.left / lv.need * 100}%"></i></div></div>
+    </div>
+  </section>
+  <section class="path band">
+    ${LEVELS.map((L, li) => {
+      const ok = L.lessons.filter(l => lessonRes(l.id)?.stars).length;
+      return `<div class="level lv${li}">
+        <header class="level-head">
+          <div><h2>${L.name} <span>· ${L.ru}</span></h2><p>${L.note}</p></div>
+          <div class="level-prog"><b>${ok}/${L.lessons.length}</b><div class="meter"><i style="width:${ok / L.lessons.length * 100}%"></i></div></div>
+        </header>
+        <ol class="road">${L.lessons.map((l, j) => {
+          const i = idx++, r = lessonRes(l.id), open = isOpen(i), cur = l.id === nx.id && !r?.stars;
+          return `<li style="--x:${Math.round(Math.sin(j * 1.1) * 38)}%">
+            <a class="node${r?.stars ? ' done' : ''}${cur ? ' cur' : ''}${open ? '' : ' locked'}" ${open ? `href="#lesson-${l.id}"` : 'aria-disabled="true"'}>
+              <span class="dot">${open ? (r?.stars ? '✓' : i + 1) : '<svg viewBox="0 0 24 24"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v10H6V10h1zm2 0h6V8a3 3 0 0 0-6 0v2z"/></svg>'}</span>
+              <span class="node-t"><b>${esc(lessonTitle(l, S.layout))}</b>${r ? `${starsHtml(r.stars)} <small>${r.wpm} WPM · ${r.acc}%</small>` : `<small>${l.target ? `цель ${l.target} WPM` : open ? 'открыт' : 'закрыт'}</small>`}</span>
+            </a></li>`;
+        }).join('')}</ol>
+      </div>`;
+    }).join('')}
+  </section>
+  <section class="band modes">
+    <a class="mode-card m-test" href="#test"><h3>Тест скорости</h3><p>15, 30 или 60 секунд — узнай свою скорость в словах в минуту.</p></a>
+    <a class="mode-card m-chat" href="#chat"><h3>Чат-практика</h3><p>Как будто отвечаешь другу в мессенджере: текст ответа уже подсказан.</p></a>
+  </section>`;
+}
+
+/* ---------- Пауза: мышь сдвинулась во время печати ---------- */
+function pauseGuard(area, isRunning, onPause, onResume, compact) {
+  let paused = false, moved = 0, lx = null, ly = null;
+  const ov = document.createElement('div');
+  ov.className = 'pause-veil' + (compact ? ' compact' : ''); ov.hidden = true;
+  ov.innerHTML = '<div><b>Пауза</b><p>Мышь сдвинулась — таймер остановлен.</p><button class="btn primary">Продолжить</button><small>или нажми любую клавишу</small></div>';
+  area.appendChild(ov);
+  const resume = () => {
+    if (!paused) return;
+    paused = false; ov.hidden = true; area.classList.remove('paused'); moved = 0; lx = null; onResume(); Input.focus();
+  };
+  ov.querySelector('button').onclick = resume;
+  const mm = e => {
+    if (lx != null) moved += Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly);
+    lx = e.clientX; ly = e.clientY;
+    if (S.pauseOnMouse === false || paused || !isRunning()) { moved = 0; return; }
+    if (moved > 60) { paused = true; moved = 0; ov.hidden = false; area.classList.add('paused'); onPause(); }
+  };
+  document.addEventListener('mousemove', mm);
+  onLeave(() => document.removeEventListener('mousemove', mm));
+  return { get paused() { return paused; }, resume, typed() { moved = 0; } };
+}
+
+/* ---------- Сброс прогресса: подтверждение с ожиданием 5 секунд ---------- */
+function confirmReset() {
+  const m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = `<div class="sheet reset-sheet" role="alertdialog" aria-modal="true" aria-labelledby="rtT">
+    <h2 id="rtT">Сбросить весь прогресс?</h2>
+    <p>Это удалит без возможности восстановления:</p>
+    <ul class="reset-list">
+      <li>все пройденные уроки и звёзды — путь начнётся с первого урока;</li>
+      <li>рекорд скорости, историю тестов и график;</li>
+      <li>уровень, XP и серию дней подряд;</li>
+      <li>статистику ошибок по клавишам и рекорды в чатах.</li>
+    </ul>
+    <p class="muted">Тема, раскладка, звуки и другие настройки останутся.</p>
+    <div class="sheet-cta"><button class="btn ghost" id="rtNo">Отмена</button><button class="btn danger" id="rtYes" disabled>Подтвердить (5)</button></div></div>`;
+  document.body.appendChild(m);
+  const yes = m.querySelector('#rtYes');
+  let left = 5;
+  const tm = setInterval(() => {
+    left--;
+    if (left > 0) yes.textContent = `Подтвердить (${left})`;
+    else { clearInterval(tm); yes.disabled = false; yes.textContent = 'Подтвердить сброс'; }
+  }, 1000);
+  const close = () => { clearInterval(tm); m.remove(); document.removeEventListener('keydown', esc); Input.focus(); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc);
+  onLeave(close);
+  m.querySelector('#rtNo').onclick = close;
+  m.addEventListener('click', e => { if (e.target === m) close(); });
+  m.querySelector('#rtNo').focus();
+  yes.onclick = () => {
+    const keep = {};
+    ['theme', 'layout', 'sound', 'vol', 'sndOk', 'sndBad', 'keyboard', 'hands', 'pauseOnMouse', 'chatCfg'].forEach(k => { if (k in S) keep[k] = S[k]; });
+    try { localStorage.removeItem(Store.key); } catch (e) { /* ignore */ }
+    Object.keys(S).forEach(k => delete S[k]);
+    Object.assign(S, Store.load(), keep); Store.data = S; Store.save();
+    close(); route();
+  };
+}
+
+/* ---------- Урок ---------- */
+function renderLesson(id) {
+  const lesson = ALL_LESSONS.find(l => l.id === id);
+  if (!lesson) { location.hash = 'path'; return; }
+  const idx = ALL_LESSONS.indexOf(lesson);
+  if (!isOpen(idx)) { location.hash = 'path'; return; }
+  const data = buildLesson(lesson, S.layout);
+  let screen = 0, typer = null;
+  const totals = { strokes: 0, errors: 0, correct: 0, ms: 0, missed: {} };
+  const lvl = LEVELS.find(L => L.id === lesson.level);
+
+  view().innerHTML = `
+  <section class="lesson band" data-type-area>
+    <div class="lesson-bar">
+      <a class="back" href="#path" aria-label="Назад к пути">←</a>
+      <div class="lesson-name"><small>${lvl.name} · ${lvl.ru}</small><b>${esc(data.title)}</b></div>
+      <div class="screens" id="dots">${data.screens.map(() => '<i></i>').join('')}</div>
+      <div class="live"><span><b id="lw">0</b> WPM</span><span><b id="la">100</b>%</span></div>
+      <div class="toggles">
+        <button class="chip" id="tHands" aria-pressed="${S.hands}">Руки</button>
+        <button class="chip" id="tKb" aria-pressed="${S.keyboard}">Клавиатура</button>
+      </div>
+    </div>
+    ${data.fresh.length ? `<p class="hint-new">Новые клавиши: ${data.fresh.map(c => `<kbd>${esc(c)}</kbd>`).join(' ')} — ${[...new Set(lesson.keys.split('').map(k => FINGER_NAMES[fingerOf(k)]))].join(', ')}</p>` : lesson.target ? `<p class="hint-new">Цель урока: <b>${lesson.target} WPM</b> при точности от 85%</p>` : ''}
+    <div class="text-card" id="text" aria-live="off"></div>
+    <p class="finger-hint" id="fh"></p>
+    <div id="kb" ${S.keyboard ? '' : 'hidden'}></div>
+    <div class="focus-veil">Нажми сюда и печатай</div>
+  </section>
+  <div class="modal" id="res" hidden></div>`;
+
+  const kb = new Keyboard($('#kb'), S.layout, { hands: S.hands });
+  onLeave(() => kb.destroy());
+  $('#tHands').onclick = e => { S.hands = !S.hands; Store.save(); e.currentTarget.setAttribute('aria-pressed', S.hands); kb.showHands(S.hands); Input.focus(); };
+  $('#tKb').onclick = e => { S.keyboard = !S.keyboard; Store.save(); e.currentTarget.setAttribute('aria-pressed', S.keyboard); $('#kb').hidden = !S.keyboard; if (S.keyboard) kb.drawHands(true); Input.focus(); };
+
+  const textEl = $('#text');
+  function drawText() {
+    let i = 0;
+    const words = data.screens[screen].split(/(?<= )/);
+    textEl.innerHTML = words.map(w => `<span class="w">${[...w].map(c => {
+      const k = i++; const m = typer.marks[k];
+      const cls = k < typer.pos ? (m ? 'ok' : 'bad') : k === typer.pos ? 'cur' : '';
+      return `<span class="c ${cls}${c === ' ' ? ' sp' : ''}">${c === ' ' ? ' ' : esc(c)}</span>`;
+    }).join('')}</span>`).join('') + `<span class="c end${typer.done ? ' cur' : ''}">⏎</span>`;
+    $('#dots').querySelectorAll('i').forEach((d, j) => { d.className = j < screen ? 'done' : j === screen ? 'cur' : ''; });
+    const exp = typer.done ? '\n' : typer.expected;
+    const m = kb.target(exp);
+    $('#fh').textContent = typer.done ? (screen + 1 < data.screens.length ? 'Нажми Enter — следующий экран (правый мизинец)' : 'Нажми Enter — посмотреть результат')
+      : m ? `${exp === ' ' ? 'Пробел' : `«${exp}»`} — ${FINGER_NAMES[fingerOf(m.id)]}${m.shift ? ' + Shift другой рукой' : ''}` : '';
+  }
+  function startScreen() { typer = new Typer(data.screens[screen]); drawText(); }
+  function liveStats() {
+    const ms = totals.ms + typer.ms, correct = totals.correct + typer.correct, strokes = totals.strokes + typer.strokes;
+    const wpm = ms > 0 ? correct / 5 / (ms / 60000) : 0;
+    $('#lw').textContent = Math.round(wpm);
+    $('#la').textContent = strokes ? Math.round((strokes - totals.errors - typer.errors) / strokes * 100) : 100;
+    return { wpm, acc: strokes ? (strokes - totals.errors - typer.errors) / strokes * 100 : 100, ms };
+  }
+  function finishScreen() {
+    totals.strokes += typer.strokes; totals.errors += typer.errors; totals.correct += typer.correct; totals.ms += typer.ms;
+    Object.entries(typer.missed).forEach(([k, v]) => { totals.missed[k] = (totals.missed[k] || 0) + v; });
+    screen++;
+    if (screen < data.screens.length) startScreen(); else finishLesson();
+  }
+  function finishLesson() {
+    const wpm = totals.correct / 5 / (totals.ms / 60000), acc = (totals.strokes - totals.errors) / totals.strokes * 100;
+    const stars = starsFor(lesson, wpm, acc), prev = lessonRes(lesson.id);
+    if (stars && (!prev || stars >= prev.stars)) S.lessons[lessonKey(lesson.id)] = { stars, wpm: Math.round(wpm), acc: Math.round(acc) };
+    else if (!prev && !stars) { /* не пройден */ }
+    Store.record('lesson', wpm, acc, { id: lesson.id });
+    Store.addXp(stars * 10 + 2);
+    const missed = Object.entries(totals.missed).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const nextL = ALL_LESSONS[idx + 1];
+    kb.target(null);
+    const why = !stars ? (lesson.target && wpm < lesson.target ? `Нужно ${lesson.target} WPM — не хватило совсем чуть-чуть.` : 'Нужна точность от 85%. Печатай чуть медленнее, но без ошибок.') : stars === 3 ? 'Отлично! Чисто и быстро.' : 'Урок пройден. Повтори на 3 звезды — или иди дальше.';
+    $('#res').hidden = false;
+    $('#res').innerHTML = `<div class="sheet" role="dialog" aria-label="Результат урока">
+      ${starsHtml(stars)}
+      <h2>${stars ? 'Урок пройден' : 'Попробуй ещё раз'}</h2>
+      <p>${why}</p>
+      <div class="res-grid"><div><b>${Math.round(wpm)}</b><span>WPM</span></div><div><b>${Math.round(acc)}%</b><span>точность</span></div><div><b>${Math.round(totals.ms / 1000)} c</b><span>время</span></div></div>
+      ${missed.length ? `<p class="missed">Ошибки чаще всего: ${missed.map(([k, v]) => `<kbd>${k === ' ' ? '␣' : esc(k)}</kbd>×${v}`).join(' ')}</p>` : ''}
+      <div class="sheet-cta"><button class="btn ghost" id="again">Повторить <small>Esc</small></button>
+      ${stars && nextL ? `<a class="btn primary" href="#lesson-${nextL.id}" id="go">Дальше <small>Enter</small></a>` : `<a class="btn primary" href="#path">К пути</a>`}</div></div>`;
+    $('#again').onclick = () => route();
+    Input.on(ev => {
+      if (ev.type === 'enter') { const g = $('#go'); location.hash = g ? g.getAttribute('href').slice(1) : 'path'; }
+      if (ev.type === 'escape') route();
+    });
+  }
+  startScreen();
+  let pausedAt = 0;
+  const guard = pauseGuard($('.lesson'), () => typer.start && !typer.done && $('#res').hidden,
+    () => { pausedAt = performance.now(); },
+    () => { if (typer.start) typer.start += performance.now() - pausedAt; });
+  Input.on(ev => {
+    if (ev.type === 'key') return;
+    if (guard.paused && (ev.type === 'char' || ev.type === 'back')) { guard.resume(); return; }
+    guard.typed();
+    if (ev.type === 'escape') { route(); return; }
+    if (ev.type === 'back') { typer.back(); drawText(); liveStats(); return; }
+    if (ev.type === 'enter') { if (typer.done) { Sound.play('space'); finishScreen(); } else { Sound.play('bad'); textEl.classList.remove('shake'); void textEl.offsetWidth; textEl.classList.add('shake'); } return; }
+    if (ev.type === 'char') {
+      if (typer.done) return;
+      const exp = typer.expected, ok = typer.type(ev.ch);
+      kb.flash(ok ? ev.ch : exp, ok);
+      if (!ok) textEl.classList.remove('shake'), void textEl.offsetWidth, textEl.classList.add('shake');
+      drawText(); liveStats();
+    }
+  });
+  const tick = setInterval(liveStats, 500); onLeave(() => clearInterval(tick));
+}
+
+/* ---------- Прогресс ---------- */
+function renderStats() {
+  const h = S.history, lv = levelOf(S.xp);
+  const tests = h.filter(x => x.mode !== 'lesson');
+  const avg = a => a.length ? Math.round(a.reduce((s, x) => s + x.wpm, 0) / a.length) : 0;
+  const last10 = h.slice(-10);
+  view().innerHTML = `
+  <section class="band stats-page">
+    <h1>Твой прогресс</h1>
+    <div class="stat-row">
+      <div class="stat big"><b>${S.best || '—'}</b><span>рекорд, WPM</span></div>
+      <div class="stat"><b>${avg(last10) || '—'}</b><span>среднее за 10 попыток</span></div>
+      <div class="stat"><b>${last10.length ? Math.round(last10.reduce((s, x) => s + x.acc, 0) / last10.length) + '%' : '—'}</b><span>точность</span></div>
+      <div class="stat"><b>${S.streak.count || 0}</b><span>дней подряд</span></div>
+      <div class="stat"><b>ур. ${lv.lvl}</b><span>${S.xp} XP всего</span></div>
+    </div>
+    <h2>Скорость по попыткам</h2>
+    <div class="fig" id="chart">${h.length < 2 ? '<p class="empty">Пройди пару уроков или тестов — здесь появится график.</p>' : '<svg></svg>'}</div>
+    <h2>Где ошибаешься чаще</h2>
+    <p class="muted">Чем краснее клавиша — тем больше ошибок на ней (учитываются клавиши с 5+ нажатиями).</p>
+    <div id="heat"></div>
+    <h2>История</h2>
+    ${h.length ? `<div class="scroll"><table class="hist"><thead><tr><th>Когда</th><th>Режим</th><th class="n">WPM</th><th class="n">Точность</th></tr></thead><tbody>
+      ${h.slice(-15).reverse().map(x => `<tr><td>${new Date(x.t).toLocaleString('ru', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td>${{ lesson: 'Урок ' + (x.id || ''), test: 'Тест ' + (x.sec ? x.sec + ' c' : ''), chat: 'Чат' }[x.mode] || x.mode}</td><td class="n">${x.wpm}</td><td class="n">${x.acc}%</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="empty">Пока пусто.</p>'}
+    <div class="danger"><button class="btn ghost" id="reset">Сбросить прогресс</button></div>
+  </section>`;
+  const kb = new Keyboard($('#heat'), S.layout, { hands: false });
+  kb.heat(S.keys); onLeave(() => kb.destroy());
+  const box = $('#chart'), svg = box.querySelector('svg');
+  if (svg) {
+    const pts = h.slice(-40);
+    const draw = () => {
+      const W = box.clientWidth, H = box.clientHeight, p = 28;
+      const max = Math.max(20, ...pts.map(x => x.wpm)) * 1.15;
+      const X = i => p + i * (W - p * 2) / (pts.length - 1), Y = v => H - p - v / max * (H - p * 2);
+      const line = pts.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x.wpm).toFixed(1)}`).join('');
+      const grid = [0, .25, .5, .75, 1].map(f => Math.round(max * f / 5) * 5).map(v => `<line x1="${p}" x2="${W - p}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${p - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      svg.innerHTML = `${grid}<path d="${line} L${X(pts.length - 1)},${H - p} L${X(0)},${H - p}Z" class="area"/><path d="${line}" class="ln"/>${pts.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.wpm)}" r="3.5" class="pt ${x.mode}"><title>${x.wpm} WPM, ${x.acc}%</title></circle>`).join('')}`;
+    };
+    const ro = new ResizeObserver(draw); ro.observe(box); onLeave(() => ro.disconnect());
+  }
+  $('#reset').onclick = confirmReset;
+}
+
+/* ---------- Тема ---------- */
+function applyTheme() {
+  const t = S.theme || 'auto', root = document.documentElement;
+  if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  root.classList.toggle('is-dark', dark);
+  const b = $('#thm'); if (b) { b.setAttribute('aria-label', dark ? 'Светлая тема' : 'Тёмная тема'); b.dataset.dark = dark; }
+  const app = $('#app.chat-app'); if (app) { app.classList.toggle('skin-direct', dark); app.classList.toggle('skin-messenger', !dark); }
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#thm')) return;
+  S.theme = document.documentElement.classList.contains('is-dark') ? 'light' : 'dark';
+  Store.save(); applyTheme(); if (location.hash === '#settings') route();
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+/* ---------- Настройки ---------- */
+function renderSettings() {
+  const seg = (key, val, label, cur) => `<button class="seg${cur === val ? ' on' : ''}" data-set="${key}" data-v="${val}">${label}</button>`;
+  const onoff = (key, def = true) => { const v = S[key] ?? def; return `<div class="group">${seg(key, 'true', 'Вкл', String(v))}${seg(key, 'false', 'Выкл', String(v))}</div>`; };
+  const soundOff = S.sound === false;
+  const grid = (list, key, kind) => `<div class="snd-grid">${list.map(([name], i) => `<button class="snd-opt${(S[key] ?? 0) === i ? ' on' : ''}" data-snd="${key}" data-i="${i}" data-kind="${kind}"${soundOff ? ' disabled' : ''}><i>${i + 1}</i>${esc(name)}<span aria-hidden="true">▶</span></button>`).join('')}</div>`;
+  view().innerHTML = `
+  <section class="band settings">
+    <h1>Настройки</h1>
+    <div class="set-card"><h2>Оформление</h2>
+      <div class="set-row"><div><b>Тема</b><small>«Авто» берёт тему системы. Чат-практика тоже следует теме</small></div><div class="group">${seg('theme', 'auto', 'Авто', S.theme || 'auto')}${seg('theme', 'dark', 'Тёмная', S.theme)}${seg('theme', 'light', 'Светлая', S.theme)}</div></div>
+    </div>
+    <div class="set-card"><h2>Звук</h2>
+      <div class="set-row"><div><b>Звук печати</b></div>${onoff('sound')}</div>
+      <div class="snd-lock${soundOff ? ' off' : ''}">
+        ${soundOff ? '<p class="lock-note"><b>Звук выключен.</b> Громкость и выбор звуков недоступны — включи «Звук печати» выше.</p>' : ''}
+        <div class="lockable"${soundOff ? ' inert aria-disabled="true"' : ''}>
+          <div class="set-row"><div><b>Громкость</b><small id="volv">${Math.round((S.vol ?? .7) * 100)}%</small></div><input type="range" id="vol" min="0" max="1" step="0.05" value="${S.vol ?? .7}"${soundOff ? ' disabled' : ''}></div>
+          <h3>Звук нажатия <small>нажми, чтобы послушать и выбрать</small></h3>${grid(SND_OK, 'sndOk', 'ok')}
+          <h3>Звук ошибки</h3>${grid(SND_BAD, 'sndBad', 'bad')}
+        </div>
+      </div>
+    </div>
+    <div class="set-card"><h2>Печать</h2>
+      <div class="set-row"><div><b>Раскладка</b></div><div class="group">${seg('layout', 'ru', 'Русская', S.layout)}${seg('layout', 'en', 'English', S.layout)}</div></div>
+      <div class="set-row"><div><b>Экранная клавиатура</b><small>Подсказка под текстом</small></div>${onoff('keyboard')}</div>
+      <div class="set-row"><div><b>Руки на клавиатуре</b></div>${onoff('hands')}</div>
+      <div class="set-row"><div><b>Пауза при движении мыши</b><small>Таймер останавливается, появляется «Продолжить»</small></div>${onoff('pauseOnMouse')}</div>
+    </div>
+    <div class="set-card"><h2>Данные</h2>
+      <div class="set-row"><div><b>Прогресс хранится в этом браузере</b><small>Уроки, рекорды, история</small></div><button class="btn ghost" id="reset">Сбросить прогресс</button></div>
+    </div>
+  </section>`;
+  view().querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
+    const k = b.dataset.set, v = b.dataset.v;
+    S[k] = v === 'true' ? true : v === 'false' ? false : v;
+    Store.save();
+    if (k === 'theme') applyTheme();
+    if (k === 'layout') syncLayoutSwitch();
+    if (k === 'sound') syncSound();
+    renderSettings();
+  });
+  view().querySelectorAll('[data-snd]').forEach(b => b.onclick = () => {
+    S[b.dataset.snd] = +b.dataset.i; Store.save();
+    Sound.play(b.dataset.kind, +b.dataset.i);
+    view().querySelectorAll(`[data-snd="${b.dataset.snd}"]`).forEach(x => x.classList.toggle('on', x === b));
+  });
+  $('#vol').oninput = e => { S.vol = +e.target.value; $('#volv').textContent = Math.round(S.vol * 100) + '%'; };
+  $('#vol').onchange = () => { Store.save(); Sound.play('ok'); };
+  $('#reset').onclick = confirmReset;
+}
+
+/* ---------- Запуск ---------- */
+Input.init();
+Input.onRestart = () => route();
+document.addEventListener('pointerdown', () => Sound.init(), { once: true });
+/* Высота видимой области (на телефоне её уменьшает экранная клавиатура) */
+function syncVV() {
+  const v = window.visualViewport; if (!v) return;
+  document.documentElement.style.setProperty('--vvh', v.height + 'px');
+  document.documentElement.style.setProperty('--vvt', v.offsetTop + 'px');
+}
+/* высота шапки и нижней панели — чтобы полноэкранный чат не закрывал навигацию */
+function syncBars() {
+  const r = document.documentElement.style, tb = $('.tabbar');
+  r.setProperty('--hdr', $('.top').offsetHeight + 'px');
+  r.setProperty('--tbh', tb && getComputedStyle(tb).display !== 'none' ? tb.offsetHeight + 'px' : '0px');
+}
+addEventListener('resize', syncBars); syncBars();
+if (window.visualViewport) { visualViewport.addEventListener('resize', syncVV); visualViewport.addEventListener('scroll', syncVV); syncVV(); }
+syncLayoutSwitch();
+syncSound();
+applyTheme();
+route();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* в песочнице недоступно */ });
+}
