@@ -12,6 +12,8 @@ const Store = {
       layout: 'ru', hands: true, keyboard: true, skin: 'messenger',
       lessons: {}, history: [], keys: {}, xp: 0, streak: { day: '', count: 0 }, best: 0,
     }, d || {});
+    const h = this.data.history = (this.data.history || []).filter(x => x.wpm <= this.MAX_WPM);
+    if (!(this.data.best <= this.MAX_WPM)) this.data.best = Math.max(0, ...h.filter(x => x.acc >= 85).map(x => x.wpm));
     return this.data;
   },
   save() { try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (e) { /* ignore */ } },
@@ -23,12 +25,17 @@ const Store = {
     const yd = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`;
     s.count = s.day === yd ? s.count + 1 : 1; s.day = t;
   },
+  /* защита от вставки текста и автоподстановки: такие результаты не засчитываем */
+  MAX_WPM: 250,
+  plausible(wpm) { return isFinite(wpm) && wpm <= this.MAX_WPM; },
   record(mode, wpm, acc, extra = {}) {
+    if (!this.plausible(wpm)) return false;
     this.touchStreak();
     this.data.history.push({ t: Date.now(), mode, wpm: Math.round(wpm), acc: Math.round(acc), layout: this.data.layout, ...extra });
     if (this.data.history.length > 300) this.data.history.shift();
     if (wpm > this.data.best && acc >= 85) this.data.best = Math.round(wpm);
     this.save();
+    return true;
   },
   keyStat(ch, ok) {
     const k = this.data.keys[ch] || (this.data.keys[ch] = [0, 0]);

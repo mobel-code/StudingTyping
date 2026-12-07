@@ -152,16 +152,17 @@ function renderChat() {
     const wpm = chars / 5 / (ms / 60000), acc = results.reduce((s, x) => s + x.acc, 0) / n;
     const max = Math.max(...results.map(x => x.wpm));
     const fast = results.find(x => x.wpm === max), slow = results.reduce((a, b) => (b.wpm < a.wpm ? b : a));
-    const isBest = !best[S.layout + chat.id] || wpm > best[S.layout + chat.id];
-    Store.record('chat', wpm, acc, { id: chat.id });
+    const ok = Store.plausible(wpm), isBest = ok && (!best[S.layout + chat.id] || wpm > best[S.layout + chat.id]);
+    if (ok) { Store.record('chat', wpm, acc, { id: chat.id }); Store.addXp(n * 2 + wpm / 3); }
     if (isBest) best[S.layout + chat.id] = Math.round(wpm);
-    Store.addXp(n * 2 + wpm / 3); Store.save();
+    Store.save();
     const nx = chats[(chats.indexOf(chat) + 1) % chats.length];
     $('#res').hidden = false;
     $('#res').innerHTML = `<div class="sheet wide chat-res" role="dialog" aria-label="Результат переписки">
       <div class="res-head"><div><b class="huge">${Math.round(wpm)}</b><span>WPM в переписке${isBest ? ' · рекорд чата!' : ''}</span></div>
       <div class="res-grid"><div><b>${Math.round(acc)}%</b><span>точность</span></div><div><b>${n}</b><span>сообщений</span></div>
       <div><b>${Math.round(ms / 1000)} c</b><span>чистое время печати</span></div><div><b>${Math.round((performance.now() - started) / 1000)} c</b><span>весь диалог</span></div></div></div>
+${ok ? '' : '<p class="cheat">Слишком быстро для человека — похоже на вставку или автоподстановку. Результат не засчитан.</p>'}
       <p class="muted">Быстрее всего: «${esc(fast.text.slice(0, 40))}${fast.text.length > 40 ? '…' : ''}» — ${Math.round(fast.wpm)} WPM. Медленнее всего: «${esc(slow.text.slice(0, 40))}${slow.text.length > 40 ? '…' : ''}» — ${Math.round(slow.wpm)} WPM.</p>
       <ol class="per-msg">${results.map(x => `<li><span class="pm-t">${esc(x.text)}</span><span class="pm-bar"><i style="width:${(x.wpm / max * 100).toFixed(0)}%"></i></span><b>${Math.round(x.wpm)}</b></li>`).join('')}</ol>
       <div class="sheet-cta"><button class="btn primary" id="cAgain">Ещё раз <small>Enter</small></button><button class="btn ghost" id="cNext">Следующий: ${esc(nx.name)}</button><button class="btn ghost" id="cExit">Выйти <small>Esc</small></button></div></div>`;

@@ -237,15 +237,14 @@ function renderLesson(id) {
   }
   function finishLesson() {
     const wpm = totals.correct / 5 / (totals.ms / 60000), acc = (totals.strokes - totals.errors) / totals.strokes * 100;
-    const stars = starsFor(lesson, wpm, acc), prev = lessonRes(lesson.id);
+    const ok = Store.plausible(wpm), stars = ok ? starsFor(lesson, wpm, acc) : 0, prev = lessonRes(lesson.id);
     if (stars && (!prev || stars >= prev.stars)) S.lessons[lessonKey(lesson.id)] = { stars, wpm: Math.round(wpm), acc: Math.round(acc) };
     else if (!prev && !stars) { /* не пройден */ }
-    Store.record('lesson', wpm, acc, { id: lesson.id });
-    Store.addXp(stars * 10 + 2);
+    if (ok) { Store.record('lesson', wpm, acc, { id: lesson.id }); Store.addXp(stars * 10 + 2); }
     const missed = Object.entries(totals.missed).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const nextL = ALL_LESSONS[idx + 1];
     kb.target(null);
-    const why = !stars ? (lesson.target && wpm < lesson.target ? `Нужно ${lesson.target} WPM — не хватило совсем чуть-чуть.` : 'Нужна точность от 85%. Печатай чуть медленнее, но без ошибок.') : stars === 3 ? 'Отлично! Чисто и быстро.' : 'Урок пройден. Повтори на 3 звезды — или иди дальше.';
+    const why = !ok ? 'Слишком быстро для человека — похоже на вставку текста. Результат не засчитан.' : !stars ? (lesson.target && wpm < lesson.target ? `Нужно ${lesson.target} WPM — не хватило совсем чуть-чуть.` : 'Нужна точность от 85%. Печатай чуть медленнее, но без ошибок.') : stars === 3 ? 'Отлично! Чисто и быстро.' : 'Урок пройден. Повтори на 3 звезды — или иди дальше.';
     $('#res').hidden = false;
     $('#res').innerHTML = `<div class="sheet" role="dialog" aria-label="Результат урока">
       ${starsHtml(stars)}
@@ -318,10 +317,10 @@ function renderStats() {
     const pts = h.slice(-40);
     const draw = () => {
       const W = box.clientWidth, H = box.clientHeight, p = 28;
-      const max = Math.max(20, ...pts.map(x => x.wpm)) * 1.15;
-      const X = i => p + i * (W - p * 2) / (pts.length - 1), Y = v => H - p - v / max * (H - p * 2);
+      const max = Math.max(20, ...pts.map(x => x.wpm)) * 1.15, pl = 14 + String(Math.round(max)).length * 8;
+      const X = i => pl + i * (W - pl - p) / (pts.length - 1), Y = v => H - p - v / max * (H - p * 2);
       const line = pts.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x.wpm).toFixed(1)}`).join('');
-      const grid = [0, .25, .5, .75, 1].map(f => Math.round(max * f / 5) * 5).map(v => `<line x1="${p}" x2="${W - p}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${p - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('');
+      const grid = [0, .25, .5, .75, 1].map(f => Math.round(max * f / 5) * 5).map(v => `<line x1="${pl}" x2="${W - p}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('');
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
       svg.innerHTML = `${grid}<path d="${line} L${X(pts.length - 1)},${H - p} L${X(0)},${H - p}Z" class="area"/><path d="${line}" class="ln"/>${pts.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x.wpm)}" r="3.5" class="pt ${x.mode}"><title>${x.wpm} WPM, ${x.acc}%</title></circle>`).join('')}`;
     };

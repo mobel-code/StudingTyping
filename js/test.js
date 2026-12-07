@@ -107,26 +107,26 @@ function renderTest() {
     const t = TestCfg.mode === 'time' ? Math.min(elapsed(), TestCfg.sec) : elapsed();
     const wpm = correctChars() / 5 / (t / 60), raw = strokes / 5 / (t / 60), acc = strokes ? good / strokes * 100 : 0;
     const wrongWords = typed.slice(0, wi).filter((x, i) => x !== words[i]).length;
-    const isBest = wpm > S.best && acc >= 85;
-    Store.record('test', wpm, acc, { sec: TestCfg.mode === 'time' ? TestCfg.sec : 0 });
-    Store.addXp(wpm / 2);
+    const ok = Store.plausible(wpm), isBest = ok && wpm > S.best && acc >= 85;
+    if (ok) { Store.record('test', wpm, acc, { sec: TestCfg.mode === 'time' ? TestCfg.sec : 0 }); Store.addXp(wpm / 2); }
     const sd = samples.length > 2 ? Math.sqrt(samples.reduce((s, x) => s + (x.raw - raw) ** 2, 0) / samples.length) : 0;
     const cons = Math.max(0, Math.round(100 - sd / Math.max(raw, 1) * 100));
     $('#res').hidden = false;
     $('#res').innerHTML = `<div class="sheet wide" role="dialog" aria-label="Результат теста">
       <div class="res-head"><div><b class="huge">${Math.round(wpm)}</b><span>WPM${isBest ? ' · новый рекорд!' : ''}</span></div>
       <div class="res-grid"><div><b>${Math.round(acc)}%</b><span>точность</span></div><div><b>${Math.round(raw)}</b><span>raw</span></div><div><b>${cons}%</b><span>ровность</span></div><div><b>${wrongWords}</b><span>слов с ошибкой</span></div></div></div>
+${ok ? '' : '<p class="cheat">Слишком быстро для человека — похоже на вставку или автоподстановку. Результат не засчитан.</p>'}
       <div class="fig small" id="tc"><svg></svg></div>
       <div class="sheet-cta"><button class="btn primary" id="again">Ещё раз <small>Tab+Enter</small></button><a class="btn ghost" href="#chat">В чат-практику</a></div></div>`;
     $('#again').onclick = () => renderTest();
     const fig = $('#tc'), svg = fig.querySelector('svg');
     const draw = () => {
       const W = fig.clientWidth, H = fig.clientHeight, p = 26, pts = samples.length ? samples : [{ wpm, raw }];
-      const max = Math.max(...pts.map(x => Math.max(x.wpm, x.raw)), 10) * 1.1;
-      const X = i => p + (pts.length > 1 ? i * (W - 2 * p) / (pts.length - 1) : (W - 2 * p) / 2), Y = v => H - p - v / max * (H - 2 * p);
+      const max = Math.max(...pts.map(x => Math.max(x.wpm, x.raw)), 10) * 1.1, pl = 14 + String(Math.round(max)).length * 8;
+      const X = i => pl + (pts.length > 1 ? i * (W - pl - p) / (pts.length - 1) : (W - pl - p) / 2), Y = v => H - p - v / max * (H - 2 * p);
       const ln = k => pts.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`).join('');
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      svg.innerHTML = [0, .5, 1].map(f => Math.round(max * f)).map(v => `<line class="grid" x1="${p}" x2="${W - p}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${p - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('') +
+      svg.innerHTML = [0, .5, 1].map(f => Math.round(max * f)).map(v => `<line class="grid" x1="${pl}" x2="${W - p}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join('') +
         `<path class="ln raw" d="${ln('raw')}"/><path class="ln" d="${ln('wpm')}"/><text x="${W - p}" y="${p - 8}" text-anchor="end" class="lg">— wpm  · · raw</text>`;
     };
     const ro = new ResizeObserver(draw); ro.observe(fig); onLeave(() => ro.disconnect());
