@@ -27,6 +27,7 @@ class Keyboard {
     this.showHands(opts.hands !== false);
     this.ro = new ResizeObserver(() => { this.tips = null; this.drawHands(true); });
     this.ro.observe(this.kb);
+    Keyboard.all.add(this);
   }
   keyHtml(id) {
     const f = fingerOf(id), r = ROW_IDS.findIndex(s => s.includes(id));
@@ -74,7 +75,11 @@ class Keyboard {
       k.classList.add('heat'); k.title = `${ch}: ${Math.round(rate * 100)}% ошибок`;
     });
   }
-  showHands(on) { this.handsOn = on; this.root.classList.toggle('no-hands', !on); if (on) this.drawHands(true); }
+  showHands(on) {
+    this.handsOn = on; this.root.classList.toggle('no-hands', !on);
+    if (this.h3d) this.h3d.setVisible(on); else if (on && Keyboard.on3d) Keyboard.on3d(this);
+    if (on) this.drawHands(true);
+  }
 
   /* ---- Руки: кончики пальцев стоят на основном ряду и тянутся к нужной клавише ---- */
   center(id) {
@@ -96,6 +101,7 @@ class Keyboard {
   }
   drawHands(now) {
     if (!this.handsOn || !this.root.isConnected) return;
+    if (this.h3d) { if (now) this.h3d.update(); else this.h3d.setActive([...this.active]); return; } // 3D-руки
     const goal = this.goal(); if (!goal[0]) return;
     if (!this.tips || now) this.tips = JSON.parse(JSON.stringify(goal));
     cancelAnimationFrame(this.raf);
@@ -172,5 +178,7 @@ class Keyboard {
       <stop offset="0" stop-color="#f6d2b4"/><stop offset=".55" stop-color="#e9b48e"/><stop offset="1" stop-color="#c98a64"/></linearGradient></defs>
       <g class="hand"><g class="h-line">${shapes}</g><g class="h-fill">${fills}</g><g class="h-det">${extra}</g></g>`;
   }
-  destroy() { this.ro.disconnect(); cancelAnimationFrame(this.raf); }
+  destroy() { this.dead = true; this.ro.disconnect(); cancelAnimationFrame(this.raf); this.h3d?.dispose(); Keyboard.all.delete(this); }
 }
+Keyboard.all = new Set();   // живые клавиатуры — к ним подключаются 3D-руки (js/hands3d.js)
+Keyboard.on3d = null;

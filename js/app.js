@@ -162,7 +162,7 @@ function confirmReset() {
   m.querySelector('#rtNo').focus();
   yes.onclick = () => {
     const keep = {};
-    ['theme', 'layout', 'sound', 'vol', 'sndOk', 'sndBad', 'keyboard', 'hands', 'pauseOnMouse', 'chatCfg'].forEach(k => { if (k in S) keep[k] = S[k]; });
+    ['theme', 'layout', 'sound', 'vol', 'sndOk', 'sndBad', 'sndVer', 'keyboard', 'hands', 'pauseOnMouse', 'chatCfg'].forEach(k => { if (k in S) keep[k] = S[k]; });
     try { localStorage.removeItem(Store.key); } catch (e) { /* ignore */ }
     Object.keys(S).forEach(k => delete S[k]);
     Object.assign(S, Store.load(), keep); Store.data = S; Store.save();

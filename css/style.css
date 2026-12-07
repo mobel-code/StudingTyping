@@ -467,3 +467,15 @@ html{-webkit-tap-highlight-color:transparent}
 .node:hover{transform:translateX(4px)}
 .tabbar a.on svg{animation:tabPop .35s ease-out}
 .tabbar a svg,.nav a{transition:color .15s}
+
+/* 3D-руки (js/hands3d.js) */
+.kb-wrap .hands3d{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to top,transparent 0,#000 16%);mask-image:linear-gradient(to top,transparent 0,#000 16%)}
+.kb-wrap .hands3d[hidden],.no-hands .hands3d{display:none}
+.kb-wrap.hands-3d .hands{display:none}
+/* пробел и большие пальцы подсвечиваются одним цветом */
+:root{--space-hi:#8fb0ff}
+.key.k-Space{--fc:var(--space-hi)}
+/* нужная клавиша «нажимается» в такт пальцу */
+.kb-wrap.hands-3d .key.next{animation:keyTap .65s ease-in-out infinite}
+@keyframes keyTap{0%,100%{transform:translateY(1px)}50%{transform:translateY(3px) scale(.96);filter:brightness(1.3)}}

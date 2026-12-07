@@ -39,3 +39,14 @@ python3 -m http.server 5180
 3. Нативное приложение (React Native / Capacitor) на основе этого кода для App Store и Google Play.
 4. Узбекская раскладка и тексты; больше диалогов (учёба, работа, поддержка клиентов).
 5. Монетизация: Premium без рекламы, курсы для школ и компаний.
+
+## Сторонние материалы
+
+- **3D-модель руки** — «Hand Reference» by Killy (https://sketchfab.com/lanternlit),
+  https://sketchfab.com/3d-models/hand-reference-ff28ea564869470f914fe20c01429eed,
+  лицензия **CC BY-NC 4.0** (только некоммерческое использование, с указанием автора).
+  Файл: `models/hand.glb`. В коде сетка сглаживается, левая рука — зеркальная копия.
+- **Three.js** r170 — лицензия MIT, файлы в `vendor/three/` (см. `vendor/three/LICENSE`).
+- **Звуки клавиш и ошибок** — из Monkeytype (https://github.com/monkeytypegame/monkeytype),
+  лицензия **GPL-3.0** (текст: `sounds/mt/LICENSE-GPL-3.0.txt`). Файлы переведены в моно 32 кГц,
+  лежат в `sounds/mt/`.

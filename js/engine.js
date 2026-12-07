@@ -12,6 +12,7 @@ const Store = {
       layout: 'ru', hands: true, keyboard: true, skin: 'messenger',
       lessons: {}, history: [], keys: {}, xp: 0, streak: { day: '', count: 0 }, best: 0,
     }, d || {});
+    if (this.data.sndVer !== 2) { this.data.sndOk = 0; this.data.sndBad = 0; this.data.sndVer = 2; } // новые звуки (Monkeytype)
     const h = this.data.history = (this.data.history || []).filter(x => x.wpm <= this.MAX_WPM);
     if (!(this.data.best <= this.MAX_WPM)) this.data.best = Math.max(0, ...h.filter(x => x.acc >= 85).map(x => x.wpm));
     return this.data;
@@ -228,105 +229,73 @@ function starsFor(lesson, wpm, acc) {
   return s;
 }
 
-/* ---------- Звук: 20 вариантов нажатия и 20 вариантов ошибки (Web Audio + запись щелчков) ---------- */
-/* Кирпичики: n — шум с фильтром, t — тон с глиссандо, rec — записанный щелчок */
+/* ---------- Звук: записи настоящих клавиатур из Monkeytype (GPL-3.0, sounds/mt) ---------- */
+/* [название, папка в sounds/mt, сколько вариантов] — каждое нажатие берёт случайный вариант */
 const SND_OK = [
-  ['Механика (запись)', [['rec', 1, 1]]],
-  ['Механика глухая', [['rec', .78, 1, 1800]]],
-  ['Механика звонкая', [['rec', 1.3, .9]]],
-  ['Blue — щелчок', [['n', 'highpass', 4200, 1, .025, .9], ['t', 'triangle', 220, 90, .04, .25]]],
-  ['Brown — мягкий', [['n', 'bandpass', 2200, 1.2, .035, .7], ['t', 'triangle', 170, 70, .05, .3]]],
-  ['Red — линейный', [['n', 'lowpass', 2600, .7, .03, .45], ['t', 'sine', 150, 60, .06, .45]]],
-  ['Topre — «ток»', [['t', 'sine', 95, 55, .08, .7], ['n', 'bandpass', 650, 2, .04, .5]]],
-  ['Печатная машинка', [['n', 'bandpass', 2600, 1.5, .05, 1], ['t', 'sine', 2100, 2000, .12, .12]]],
-  ['Ноутбук', [['n', 'highpass', 5800, .8, .018, .45]]],
-  ['Пузырёк', [['t', 'sine', 420, 920, .07, .45]]],
-  ['Поп', [['t', 'sine', 650, 180, .05, .55]]],
-  ['Тик', [['t', 'square', 2100, 2100, .012, .18]]],
-  ['Дерево', [['t', 'triangle', 310, 240, .06, .5], ['n', 'bandpass', 900, 3, .03, .35]]],
-  ['Капля', [['t', 'sine', 1250, 380, .06, .4]]],
-  ['Щипок', [['t', 'sawtooth', 440, 430, .09, .18, 1400]]],
-  ['Бип', [['t', 'sine', 880, 880, .05, .25]]],
-  ['Двойной клак', [['n', 'bandpass', 3000, 1, .015, .7], ['n', 'bandpass', 2200, 1, .02, .6, .012]]],
-  ['Аркада', [['t', 'square', 660, 990, .04, .14]]],
-  ['Тихое касание', [['n', 'lowpass', 1100, .7, .03, .6]]],
-  ['Стекло', [['t', 'sine', 1760, 1760, .14, .14], ['t', 'sine', 2640, 2640, .1, .08]]],
+  ['Cherry MX Brown (PBT)', 'click22', 10],
+  ['Cherry MX Blue (PBT)', 'click21', 10],
+  ['Cherry MX Blue (ABS)', 'click20', 10],
+  ['Cherry MX Black (PBT)', 'click19', 10],
+  ['Cherry MX Black (ABS)', 'click18', 10],
+  ['NK Creams', 'click4', 6],
+  ['Akko Lavenders', 'click17', 10],
+  ['Kailh Box White', 'click23', 10],
+  ['Razer Green', 'click24', 10],
+  ['Tealios V2', 'click25', 10],
+  ['Trust GXT', 'click26', 10],
+  ['Резиновые клавиши', 'click15', 5],
+  ['Печатная машинка', 'click5', 6],
+  ['Клик', 'click1', 3],
+  ['Поп', 'click3', 3],
+  ['Бип', 'click2', 3],
+  ['osu!', 'click6', 3],
+  ['Хитмаркер', 'click7', 3],
+  ['Удар', 'click14', 8],
 ];
 const SND_BAD = [
-  ['Двойной зуммер', [['t', 'square', 210, 210, .08, .09], ['t', 'square', 150, 150, .09, .09, 0, .07]]],
-  ['Низкий гул', [['t', 'square', 120, 110, .12, .1]]],
-  ['Глухой удар', [['t', 'sine', 90, 40, .12, .7], ['n', 'lowpass', 400, .7, .06, .5]]],
-  ['Бип вниз', [['t', 'sine', 700, 300, .14, .3]]],
-  ['Ретро-ошибка', [['t', 'square', 220, 110, .14, .12]]],
-  ['Треск', [['n', 'bandpass', 1200, .6, .09, .8]]],
-  ['Волна', [['t', 'triangle', 300, 150, .1, .4], ['t', 'triangle', 300, 450, .1, .25, 0, .05]]],
-  ['Тревога', [['t', 'square', 880, 880, .06, .08], ['t', 'square', 660, 660, .06, .08, 0, .07]]],
-  ['Бас', [['t', 'sine', 110, 110, .16, .6]]],
-  ['Пила', [['t', 'sawtooth', 160, 140, .12, .12, 900]]],
-  ['Бууп', [['t', 'sine', 260, 180, .16, .45]]],
-  ['Клик + зуммер', [['rec', .9, .8], ['t', 'square', 180, 180, .07, .08, 0, .02]]],
-  ['Помеха', [['n', 'highpass', 2500, .5, .07, .5], ['n', 'lowpass', 600, .5, .07, .4]]],
-  ['Барабан', [['t', 'sine', 140, 50, .18, .8], ['n', 'bandpass', 1800, 1, .04, .3]]],
-  ['Треугольник вниз', [['t', 'triangle', 500, 160, .12, .5]]],
-  ['Трель', [['t', 'square', 400, 400, .04, .07], ['t', 'square', 340, 340, .04, .07, 0, .045], ['t', 'square', 400, 400, .04, .07, 0, .09]]],
-  ['Гудок', [['t', 'sawtooth', 233, 233, .14, .1, 1200], ['t', 'sawtooth', 247, 247, .14, .08, 1200]]],
-  ['Минорный аккорд', [['t', 'triangle', 220, 220, .16, .2], ['t', 'triangle', 261, 261, .16, .16], ['t', 'triangle', 330, 330, .16, .14]]],
-  ['Резкий щелчок', [['n', 'highpass', 6000, 1, .03, 1], ['t', 'square', 300, 100, .05, .1]]],
-  ['Тихий сигнал', [['t', 'sine', 330, 250, .1, .2]]],
+  ['Урон', 'error1', 1],
+  ['Треугольник', 'error2', 1],
+  ['Квадрат', 'error3', 1],
+  ['Промах', 'error4', 2],
 ];
 const Sound = {
-  ctx: null, noise: null, clicks: null,
+  ctx: null, sets: {},
   init() {
     if (this.ctx) return this.ctx;
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     try { this.ctx = new AC(); } catch (e) { return null; }
-    const len = this.ctx.sampleRate * 0.2, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    this.noise = buf;
-    // настоящие щелчки клавиатуры: 6 клипов по 0,1 c в одном файле
-    fetch('sounds/clicks.wav').then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(b => { this.clicks = b; }).catch(() => {});
+    // заранее грузим выбранные звуки, чтобы первое нажатие уже щёлкало
+    this.load(this.pick('ok')); this.load(this.pick('bad'));
     return this.ctx;
   },
   on() { return Store.data.sound !== false; },
+  pick(kind, variant) {
+    const bad = kind === 'bad', list = bad ? SND_BAD : SND_OK, D = Store.data;
+    return list[variant ?? (bad ? D.sndBad : D.sndOk) ?? 0] || list[0];
+  },
+  /* Загружает все варианты набора; пока грузится — возвращает промис */
+  load([, dir, n]) {
+    if (this.sets[dir]) return this.sets[dir];
+    const p = Promise.all(Array.from({ length: n }, (_, i) => fetch(`sounds/mt/${dir}/${i + 1}.wav`)
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(b => new Promise((ok, no) => this.ctx.decodeAudioData(b, ok, no)))));
+    this.sets[dir] = p;
+    p.then(bufs => { this.sets[dir] = bufs; }, () => { delete this.sets[dir]; });
+    return p;
+  },
   /* kind: 'ok' | 'space' | 'back' | 'bad'; variant — номер для предпрослушивания в настройках */
   play(kind, variant) {
     if (!this.on() && variant == null) return;
     const c = this.init(); if (!c) return;
     if (c.state === 'suspended') c.resume();
-    const D = Store.data, bad = kind === 'bad';
-    const list = bad ? SND_BAD : SND_OK, idx = variant ?? (bad ? D.sndBad : D.sndOk) ?? 0;
-    const spec = (list[idx] || list[0])[1];
-    const out = c.createGain();
-    out.gain.value = (D.vol ?? .7) * (kind === 'back' ? .5 : 1); out.connect(c.destination);
-    const pitch = (kind === 'space' ? .82 : 1) * (bad ? 1 : .96 + Math.random() * .08);
-    const t0 = c.currentTime + .002;
-    for (const p of spec) {
-      if (p[0] === 'rec') {
-        if (!this.clicks) { this.part(['n', 'bandpass', 3400, 1.2, .03, .8], out, t0, pitch); this.part(['t', 'triangle', 180, 60, .05, .3], out, t0, pitch); continue; }
-        const src = c.createBufferSource(), g = c.createGain(); let node = src;
-        src.buffer = this.clicks; src.playbackRate.value = p[1] * pitch; g.gain.value = p[2];
-        if (p[3]) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = p[3]; src.connect(f); node = f; }
-        node.connect(g).connect(out); src.start(t0, rnd(6) * .1, .06);
-      } else this.part(p, out, t0, pitch);
-    }
-  },
-  part(p, out, t0, pitch) {
-    const c = this.ctx, g = c.createGain();
-    if (p[0] === 'n') {
-      const [, type, freq, q, dur, vol, delay = 0] = p, t = t0 + delay;
-      const src = c.createBufferSource(), f = c.createBiquadFilter();
-      src.buffer = this.noise; src.playbackRate.value = pitch;
-      f.type = type; f.frequency.value = freq * pitch; f.Q.value = q;
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-      src.connect(f).connect(g).connect(out); src.start(t, Math.random() * .1, dur + .02);
-    } else {
-      const [, type, f0, f1, dur, vol, lp = 0, delay = 0] = p, t = t0 + delay;
-      const o = c.createOscillator(); let node = o;
-      o.type = type; o.frequency.setValueAtTime(f0 * pitch, t);
-      if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1 * pitch, t + dur);
-      if (lp) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); node = f; }
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.001, t + dur);
-      node.connect(g).connect(out); o.start(t); o.stop(t + dur + .02);
-    }
+    const set = this.pick(kind, variant), bufs = this.sets[set[1]];
+    const go = list => {
+      const src = c.createBufferSource(), g = c.createGain();
+      src.buffer = list[rnd(list.length)];
+      g.gain.value = (Store.data.vol ?? .7) * (kind === 'back' ? .6 : 1);
+      src.connect(g).connect(c.destination); src.start();
+    };
+    if (Array.isArray(bufs)) go(bufs);
+    else { const p = this.load(set); if (variant != null) p.then(go, () => {}); }
   },
 };
