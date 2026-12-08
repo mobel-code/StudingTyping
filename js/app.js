@@ -47,9 +47,16 @@ document.addEventListener('click', e => {
   Input.focus();
 });
 
-/* Клик по области печати — фокус на скрытое поле (на телефоне откроет клавиатуру) */
-document.addEventListener('pointerup', e => {
-  if (e.target.closest('[data-type-area]') && !e.target.closest('button, a, input, select')) Input.focus();
+/* Касание области печати — фокус на скрытое поле (на телефоне откроет клавиатуру).
+   mousedown гасим, иначе браузер сразу снимает фокус с поля; сам фокус ставим
+   в click — это «жест пользователя», без него iOS/Android не покажут клавиатуру. */
+const inTypeArea = t => t.closest('[data-type-area]') && !t.closest('button, a, input, select, textarea, label');
+document.addEventListener('mousedown', e => { if (inTypeArea(e.target) && document.activeElement === Input.el) e.preventDefault(); });
+document.addEventListener('click', e => {
+  if (!inTypeArea(e.target)) return;
+  Input.focus();
+  // поднять текст над экранной клавиатурой
+  if (matchMedia('(pointer:coarse)').matches) setTimeout(() => e.target.closest('[data-type-area]').scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
 });
 
 function levelOf(xp) { let lvl = 1, need = 100, left = xp; while (left >= need) { left -= need; lvl++; need = Math.round(need * 1.25); } return { lvl, left, need }; }
@@ -120,13 +127,14 @@ function pauseGuard(area, isRunning, onPause, onResume, compact) {
   };
   ov.querySelector('button').onclick = resume;
   const mm = e => {
+    if (e.pointerType && e.pointerType !== 'mouse') return; // касания — не «мышь сдвинулась»
     if (lx != null) moved += Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly);
     lx = e.clientX; ly = e.clientY;
     if (S.pauseOnMouse === false || paused || !isRunning()) { moved = 0; return; }
     if (moved > 60) { paused = true; moved = 0; ov.hidden = false; area.classList.add('paused'); onPause(); }
   };
-  document.addEventListener('mousemove', mm);
-  onLeave(() => document.removeEventListener('mousemove', mm));
+  document.addEventListener('pointermove', mm);
+  onLeave(() => document.removeEventListener('pointermove', mm));
   return { get paused() { return paused; }, resume, typed() { moved = 0; } };
 }
 

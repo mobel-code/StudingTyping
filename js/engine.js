@@ -51,48 +51,58 @@ const Store = {
 /* «Затравка» поля — невидимые символы (не пробелы: macOS превращает два пробела в «. ») */
 const SENT = '\u200b\u200b';
 const Input = {
-  el: null, handler: null, composing: false,
+  el: null, handler: null, composing: false, last: SENT,
   init() {
     const el = this.el = document.getElementById('cap');
-    el.value = SENT;
+    this.reset();
+    /* Экранные клавиатуры (Gboard, Samsung, SwiftKey) печатают через «композицию»:
+       слово собирается до пробела, а input-события приходят на каждую букву.
+       Поэтому сравниваем текущее значение поля с прошлым и выдаём разницу сразу,
+       не дожидаясь конца слова. */
     el.addEventListener('compositionstart', () => { this.composing = true; });
-    el.addEventListener('compositionend', () => { this.composing = false; this.flush(); });
+    el.addEventListener('compositionend', () => { this.composing = false; this.diff(); this.reset(); });
     el.addEventListener('input', e => {
-      if (this.composing || e.isComposing) return;
-      if (e.inputType && e.inputType.startsWith('delete')) {
-        const n = e.inputType === 'deleteWordBackward' ? 'word' : 1;
-        this.reset(); this.emit({ type: 'back', n }); return;
+      Sound.init();
+      const it = e.inputType || '';
+      if (!this.composing && !e.isComposing) {
+        if (it === 'deleteWordBackward' || it === 'deleteSoftLineBackward') { this.reset(); this.emit({ type: 'back', n: 'word' }); return; }
+        if (it === 'insertLineBreak' || it === 'insertParagraph') { this.reset(); this.emit({ type: 'enter' }); return; }
       }
-      if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') { this.reset(); this.emit({ type: 'enter' }); return; }
-      // обычный ввод: берём ровно то, что напечатано, а не всё содержимое поля
-      if (e.inputType === 'insertText' && e.data != null) { this.reset(); for (const ch of e.data) this.emit({ type: 'char', ch }); return; }
-      this.flush();
+      this.diff();
+      if (!this.composing && !e.isComposing) this.reset();
     });
     el.addEventListener('keydown', e => {
       Sound.init();
       if (e.key === 'Tab') { e.preventDefault(); this.tabAt = performance.now(); this.emit({ type: 'tab' }); return; }
       if (e.key === 'Escape') { e.preventDefault(); this.emit({ type: 'escape' }); }
-      if (e.key === 'Enter' && !this.composing) {
+      if (e.key === 'Enter' && !this.composing && !e.isComposing) {
         e.preventDefault();
         // Tab, затем Enter — начать заново в любом режиме
         if (performance.now() - (this.tabAt || 0) < 1500) { this.tabAt = 0; if (this.onRestart) this.onRestart(); return; }
         this.emit({ type: 'enter' });
       }
-      if (e.key.length === 1 || e.key === 'Shift' || e.key === 'Backspace') this.emit({ type: 'key', key: e.key, code: e.code });
+      if (e.key && (e.key.length === 1 || e.key === 'Shift' || e.key === 'Backspace')) this.emit({ type: 'key', key: e.key, code: e.code });
     });
     el.addEventListener('blur', () => document.body.classList.add('blurred'));
     el.addEventListener('focus', () => document.body.classList.remove('blurred'));
     // курсор в поле всегда в конце — иначе символ может «вклеиться» в начало
-    ['focus', 'mouseup'].forEach(t => el.addEventListener(t, () => this.reset()));
+    ['focus', 'mouseup'].forEach(t => el.addEventListener(t, () => { if (!this.composing) this.reset(); }));
   },
-  flush() {
-    const v = this.el.value;
-    const k = v.indexOf(SENT);
-    const added = (k >= 0 ? v.slice(0, k) + v.slice(k + SENT.length) : v).replace(/\u200b/g, '');
-    this.reset();
+  /* разница между прошлым и текущим значением поля → стирания и новые символы */
+  diff() {
+    const was = this.last, v = this.el.value;
+    let p = 0;
+    while (p < was.length && p < v.length && was[p] === v[p]) p++;
+    const removed = was.length - p, added = v.slice(p).replace(/\u200b/g, '');
+    this.last = v;
+    for (let i = 0; i < removed; i++) this.emit({ type: 'back', n: 1 });
     for (const ch of added) this.emit(ch === '\n' ? { type: 'enter' } : { type: 'char', ch });
   },
-  reset() { this.el.value = SENT; try { this.el.setSelectionRange(SENT.length, SENT.length); } catch (e) { /* ignore */ } },
+  flush() { this.diff(); this.reset(); },
+  reset() {
+    this.el.value = SENT; this.last = SENT;
+    try { this.el.setSelectionRange(SENT.length, SENT.length); } catch (e) { /* ignore */ }
+  },
   emit(ev) { if (this.handler) this.handler(ev); },
   on(fn) { this.handler = fn; this.focus(); },
   focus() {
