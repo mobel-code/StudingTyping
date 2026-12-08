@@ -427,4 +427,4 @@ async function attach(kb) {
 if (webglOk()) {
   Keyboard.on3d = attach;
   Keyboard.all.forEach(attach);
-}
+} else Keyboard.on3d = null; // без WebGL остаются плоские руки

@@ -1,15 +1,53 @@
 {
-  "name": "SocialType — быстрая печать",
+  "id": "./",
+  "name": "SocialType — тренажёр слепой печати",
   "short_name": "SocialType",
-  "description": "Учись печатать быстро: уроки, тест скорости и практика в чате.",
+  "description": "Учись печатать вслепую: уроки, тест скорости и практика в чате.",
   "start_url": "./#path",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ffffff",
+  "background_color": "#0c0e13",
   "theme_color": "#2f5bff",
   "lang": "ru",
+  "dir": "ltr",
+  "categories": [
+    "education",
+    "productivity"
+  ],
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "img/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "img/og-image.jpg",
+      "sizes": "1200x630",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Клавиатура SocialType с 3D-руками"
+    }
   ]
 }

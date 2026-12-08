@@ -23,6 +23,7 @@ function renderTest() {
   const opt = (k, v, label) => `<button class="seg${TestCfg[k] === v ? ' on' : ''}" data-k="${k}" data-v="${v}">${label}</button>`;
   view().innerHTML = `
   <section class="band test" data-type-area>
+    <h1 class="sr-only">Тест скорости печати онлайн — проверь, сколько слов в минуту ты печатаешь</h1>
     <div class="test-opts">
       <div class="group"><button class="seg${TestCfg.punct ? ' on' : ''}" data-t="punct">знаки</button><button class="seg${TestCfg.nums ? ' on' : ''}" data-t="nums">цифры</button></div>
       <div class="group">${opt('mode', 'time', 'время')}${opt('mode', 'words', 'слова')}</div>

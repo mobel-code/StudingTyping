@@ -206,4 +206,14 @@ class Keyboard {
   destroy() { this.dead = true; this.ro.disconnect(); cancelAnimationFrame(this.raf); this.h3d?.dispose(); Keyboard.all.delete(this); }
 }
 Keyboard.all = new Set();   // живые клавиатуры — к ним подключаются 3D-руки (js/hands3d.js)
-Keyboard.on3d = null;
+/* 3D-руки (Three.js ~700 КБ) грузим только когда они действительно нужны:
+   на телефоне рук нет — библиотека не скачивается вовсе. js/hands3d.js сам заменит on3d. */
+Keyboard.on3d = () => {
+  if (Keyboard.load3d) return;
+  // сначала даём странице отрисовать текст (LCP), WebGL-инициализацию — после первого кадра и простоя
+  Keyboard.load3d = new Promise(res => {
+    const go = () => (window.requestIdleCallback || setTimeout)(res, { timeout: 600 });
+    if (document.readyState === 'complete') requestAnimationFrame(() => setTimeout(go, 0));
+    else addEventListener('load', () => requestAnimationFrame(() => setTimeout(go, 0)), { once: true });
+  }).then(() => import(new URL('js/hands3d.js?v=22', document.baseURI).href)).catch(() => { Keyboard.load3d = null; });
+};

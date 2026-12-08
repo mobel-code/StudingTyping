@@ -3,17 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SocialType</title>
-<meta name="description" content="Учись печатать быстро: путь от новичка до профи, подсказка рук на клавиатуре, тест скорости и практика в чате.">
+<title>SocialType — тренажёр слепой печати онлайн: уроки, тест скорости, чат</title>
+<meta name="description" content="Бесплатный клавиатурный тренажёр: научись печатать вслепую на русской и английской раскладке. Уроки от новичка до профи, 3D-руки-подсказки, тест скорости WPM и практика в чате.">
+<link rel="canonical" href="https://studying-typing.vercel.app/">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="application-name" content="SocialType">
 <meta name="theme-color" content="#2f5bff">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SocialType">
+<!-- Open Graph / соцсети / Google Discover -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SocialType">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://studying-typing.vercel.app/">
+<meta property="og:title" content="SocialType — научись печатать вслепую">
+<meta property="og:description" content="Уроки от первой клавиши до профи, 3D-руки-подсказки, тест скорости WPM и практика в чате. Бесплатно, онлайн, на русском и английском.">
+<meta property="og:image" content="https://studying-typing.vercel.app/img/og-image.jpg">
+<meta property="og:image:secure_url" content="https://studying-typing.vercel.app/img/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Экранная клавиатура SocialType с 3D-руками, которые показывают, каким пальцем нажимать клавишу">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SocialType — научись печатать вслепую">
+<meta name="twitter:description" content="Уроки, 3D-руки-подсказки, тест скорости WPM и практика в чате. Бесплатно.">
+<meta name="twitter:image" content="https://studying-typing.vercel.app/img/og-image.jpg">
+<meta name="twitter:image:alt" content="Экранная клавиатура SocialType с 3D-руками">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://studying-typing.vercel.app/#website", "url": "https://studying-typing.vercel.app/", "name": "SocialType", "alternateName": "SocialType — тренажёр слепой печати", "description": "Бесплатный клавиатурный тренажёр: научись печатать вслепую на русской и английской раскладке. Уроки от новичка до профи, 3D-руки-подсказки, тест скорости WPM и практика в чате.", "inLanguage": "ru-RU", "publisher": {"@id": "https://studying-typing.vercel.app/#org"}}, {"@type": "Organization", "@id": "https://studying-typing.vercel.app/#org", "name": "SocialType", "url": "https://studying-typing.vercel.app/", "logo": {"@type": "ImageObject", "url": "https://studying-typing.vercel.app/img/icon-512.png", "width": 512, "height": 512}}, {"@type": "WebApplication", "@id": "https://studying-typing.vercel.app/#app", "name": "SocialType", "url": "https://studying-typing.vercel.app/", "description": "Бесплатный клавиатурный тренажёр: научись печатать вслепую на русской и английской раскладке. Уроки от новичка до профи, 3D-руки-подсказки, тест скорости WPM и практика в чате.", "applicationCategory": "EducationalApplication", "applicationSubCategory": "Клавиатурный тренажёр", "operatingSystem": "Любая (работает в браузере)", "browserRequirements": "Требуется JavaScript", "inLanguage": ["ru", "en"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "RUB"}, "image": "https://studying-typing.vercel.app/img/og-image.jpg", "screenshot": "https://studying-typing.vercel.app/img/og-image.jpg", "featureList": ["Уроки слепой печати от первой клавиши до профи", "Подсказка: 3D-руки показывают, каким пальцем нажимать", "Тест скорости печати (WPM, точность, график)", "Практика печати в формате чата", "Русская (ЙЦУКЕН) и английская (QWERTY) раскладки", "Работает на компьютере и телефоне, устанавливается как приложение"], "publisher": {"@id": "https://studying-typing.vercel.app/#org"}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=21">
+<link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
 <header class="top">
@@ -50,18 +76,26 @@
 </header>
 
 <main id="view"></main>
+<noscript>
+  <section class="band">
+    <h1>SocialType — тренажёр слепой печати онлайн</h1>
+    <p>Бесплатный клавиатурный тренажёр для русской (ЙЦУКЕН) и английской (QWERTY) раскладки. Для работы тренажёра включите JavaScript.</p>
+    <h2>Путь обучения</h2><p>Уроки от первой клавиши до профи: новые буквы добавляются постепенно, а 3D-руки показывают, каким пальцем нажимать каждую клавишу.</p>
+    <h2>Тест скорости печати</h2><p>Проверьте скорость в словах в минуту (WPM), точность и ровность печати за 15, 30, 60 или 120 секунд.</p>
+    <h2>Чат-практика</h2><p>Печатайте ответы в формате мессенджера — как будто переписываетесь с другом.</p>
+  </section>
+</noscript>
 
 
 
 <textarea id="cap" aria-label="Поле для печати" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
 
-<script src="js/data.js?v=21"></script>
-<script src="js/engine.js?v=21"></script>
-<script src="js/keyboard.js?v=21"></script>
-<script src="js/test.js?v=21"></script>
-<script src="js/chat.js?v=21"></script>
-<script src="js/app.js?v=21"></script>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
-<script type="module" src="js/hands3d.js?v=21"></script>
+<script src="js/data.js?v=22"></script>
+<script src="js/engine.js?v=22"></script>
+<script src="js/keyboard.js?v=22"></script>
+<script src="js/test.js?v=22"></script>
+<script src="js/chat.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
 </body>
 </html>
