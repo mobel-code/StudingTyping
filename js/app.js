@@ -21,6 +21,8 @@ function route() {
   const h = location.hash.slice(1) || 'test';
   const name = h.startsWith('lesson-') ? 'path' : (ROUTES[h] ? h : 'test');
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
+  const cur = $(`.tabbar a[data-nav="${name}"] span`); if (cur) $('#menuLbl').textContent = cur.textContent;
+  setMenu(false);
   document.body.dataset.view = h.startsWith('lesson-') ? 'lesson' : name;
   if (h.startsWith('lesson-')) renderLesson(h.slice(7));
   else (ROUTES[h] || renderTest)();
@@ -37,6 +39,21 @@ document.addEventListener('click', e => {
   const b = e.target.closest('.lang button');
   if (b) { S.layout = b.dataset.l; Store.save(); syncLayoutSwitch(); route(); }
 });
+
+/* Меню разделов на телефоне — выпадает из шапки */
+function setMenu(open) {
+  const top = $('.top'), btn = $('#menuBtn'); if (!top || !btn) return;
+  top.classList.toggle('menu-open', open); btn.setAttribute('aria-expanded', open);
+  let scrim = $('.menu-scrim');
+  if (open && !scrim) { scrim = document.createElement('div'); scrim.className = 'menu-scrim'; scrim.onclick = () => setMenu(false); document.body.appendChild(scrim); }
+  if (!open && scrim) scrim.remove();
+  if (!open && document.activeElement === btn) Input.focus();
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#menuBtn')) { setMenu(!$('.top').classList.contains('menu-open')); return; }
+  if (e.target.closest('.tabbar a')) setMenu(false);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 
 /* Звук печати: вкл/выкл */
 function syncSound() { const b = $('#snd'); if (b) b.setAttribute('aria-pressed', S.sound !== false); }
@@ -346,10 +363,23 @@ function applyTheme() {
   const b = $('#thm'); if (b) { b.setAttribute('aria-label', dark ? 'Светлая тема' : 'Тёмная тема'); b.dataset.dark = dark; }
   const app = $('#app.chat-app'); if (app) { app.classList.toggle('skin-direct', dark); app.classList.toggle('skin-messenger', !dark); }
 }
+/* смена темы: новая тема «растекается» кругом от кнопки */
 document.addEventListener('click', e => {
-  if (!e.target.closest('#thm')) return;
-  S.theme = document.documentElement.classList.contains('is-dark') ? 'light' : 'dark';
-  Store.save(); applyTheme(); if (location.hash === '#settings') route();
+  const b = e.target.closest('#thm'); if (!b) return;
+  const root = document.documentElement;
+  const go = () => {
+    S.theme = root.classList.contains('is-dark') ? 'light' : 'dark';
+    Store.save(); applyTheme(); if (location.hash === '#settings') route();
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
+  if (!document.startViewTransition) {
+    root.classList.add('theme-fade'); go(); setTimeout(() => root.classList.remove('theme-fade'), 450); return;
+  }
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(go).ready.then(() => root.animate(
+    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${rad}px at ${x}px ${y}px)`] },
+    { duration: 600, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
 });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
@@ -417,9 +447,9 @@ function syncVV() {
 }
 /* высота шапки и нижней панели — чтобы полноэкранный чат не закрывал навигацию */
 function syncBars() {
-  const r = document.documentElement.style, tb = $('.tabbar');
+  const r = document.documentElement.style;
   r.setProperty('--hdr', $('.top').offsetHeight + 'px');
-  r.setProperty('--tbh', tb && getComputedStyle(tb).display !== 'none' ? tb.offsetHeight + 'px' : '0px');
+  r.setProperty('--tbh', '0px'); // нижней панели больше нет — меню в шапке
 }
 addEventListener('resize', syncBars); syncBars();
 if (window.visualViewport) { visualViewport.addEventListener('resize', syncVV); visualViewport.addEventListener('scroll', syncVV); syncVV(); }

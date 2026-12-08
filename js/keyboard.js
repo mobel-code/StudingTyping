@@ -25,7 +25,7 @@ class Keyboard {
     root.querySelectorAll('.key').forEach(k => { this.keys[k.dataset.id] = k; });
     this.active = new Set(); this.activeFinger = new Set();
     this.showHands(opts.hands !== false);
-    this.ro = new ResizeObserver(() => { this.tips = null; this.drawHands(true); });
+    this.ro = new ResizeObserver(() => { cancelAnimationFrame(this.raf); this.tips = null; this.drawHands(true); });
     this.ro.observe(this.kb);
     Keyboard.all.add(this);
   }
@@ -106,6 +106,7 @@ class Keyboard {
     if (!this.tips || now) this.tips = JSON.parse(JSON.stringify(goal));
     cancelAnimationFrame(this.raf);
     const step = () => {
+      if (!this.tips || this.dead) return;
       let moving = false;
       this.tips.forEach((t, i) => {
         if (i === 8) { ['L', 'R'].forEach(s => { t[s].x += (goal[8][s].x - t[s].x) * .35; t[s].y += (goal[8][s].y - t[s].y) * .35; }); return; }

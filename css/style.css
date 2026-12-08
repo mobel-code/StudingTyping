@@ -291,11 +291,6 @@ body.typing .test-opts,body.typing .top,body.typing .tabbar{opacity:.15;transiti
 /* телефон */
 @media(max-width:860px){
   .nav{display:none}
-  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-  .tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;font-size:12px;text-decoration:none;color:var(--muted);min-height:56px}
-  .tabbar svg{width:24px;height:24px;fill:currentColor}
-  .tabbar a.on{color:var(--brand)}
-  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
   .hero{grid-template-columns:minmax(0,1fr)}
   .modes{grid-template-columns:minmax(0,1fr)}
   .chat-app{grid-template-columns:minmax(0,1fr);height:calc(100dvh - 230px)}
@@ -314,7 +309,6 @@ body.typing .test-opts,body.typing .top,body.typing .tabbar{opacity:.15;transiti
   body[data-view=chat] .band.chat-page{padding:10px 8px}
   body[data-view=chat] .chat-tools h1,body[data-view=chat] .chat-tools p{display:none}
   .chat-app{height:calc(100dvh - 190px);border-radius:14px}
-  body[data-view=lesson] .tabbar{display:none}body[data-view=lesson]{padding-bottom:0}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:860px){.chat-kb,.chk{display:none!important}}
@@ -420,7 +414,7 @@ a.snd{text-decoration:none}
 .snd-opt span{margin-left:auto;color:var(--muted);font-size:11px}
 .snd-opt.on{border-color:var(--brand)}.snd-opt.on span{color:var(--brand)}
 .snd-opt:hover{border-color:color-mix(in srgb,var(--brand) 40%,transparent)}
-@media(max-width:860px){#thm{margin-left:auto}#gear{display:none}.snd{margin-left:0}.tabbar a{font-size:11px}}
+@media(max-width:860px){#thm{margin-left:auto}#gear{display:none}.snd{margin-left:0}}
 
 /* звук выключен — каталог звуков заблокирован */
 .snd-lock.off .lockable{opacity:.38;filter:grayscale(1);pointer-events:none;user-select:none}
@@ -479,3 +473,43 @@ html{-webkit-tap-highlight-color:transparent}
 /* нужная клавиша «нажимается» в такт пальцу */
 .kb-wrap.hands-3d .key.next{animation:keyTap .65s ease-in-out infinite}
 @keyframes keyTap{0%,100%{transform:translateY(1px)}50%{transform:translateY(3px) scale(.96);filter:brightness(1.3)}}
+
+/* ===== шапка над затемнением результата ===== */
+.top{z-index:60}
+.modal{top:var(--hdr,0px)}
+body.typing .top{transition:opacity .3s}
+body:has(.modal:not([hidden])) .top{opacity:1}
+
+/* ===== меню разделов (телефон): выпадает сверху ===== */
+.menu-btn{display:none}
+@media(max-width:860px){
+  .top{position:sticky}
+  .logo span{display:none}
+  .menu-btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 15px Onest,sans-serif;cursor:pointer;touch-action:manipulation}
+  .menu-btn svg{width:18px;height:18px;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+  .top.menu-open .menu-btn svg{transform:rotate(180deg)}
+  .tabbar{display:flex;flex-direction:column;position:absolute;top:calc(100% + 6px);left:max(5vw,16px);width:min(280px,calc(100vw - 32px));padding:6px;border-radius:18px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 96%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 18px 50px rgba(0,0,0,.35);
+    opacity:0;visibility:hidden;transform:translateY(-8px) scale(.97);transform-origin:top left;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s .22s}
+  .top.menu-open .tabbar{opacity:1;visibility:visible;transform:none;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1)}
+  .tabbar a{display:flex;align-items:center;gap:14px;min-height:50px;padding:0 14px;border-radius:12px;text-decoration:none;color:var(--muted);font:500 17px Onest,sans-serif}
+  .tabbar a:active{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+  .tabbar a.on{color:var(--ink);background:color-mix(in srgb,var(--brand) 14%,transparent)}
+  .tabbar a.on svg{color:var(--brand)}
+  .tabbar svg{width:22px;height:22px;fill:currentColor;flex:none}
+  .tabbar .gear-ic{fill:none}
+  .top.menu-open .tabbar a{animation:riseIn .3s cubic-bezier(.2,.8,.2,1) both}
+  .top.menu-open .tabbar a:nth-child(2){animation-delay:.03s}.top.menu-open .tabbar a:nth-child(3){animation-delay:.06s}
+  .top.menu-open .tabbar a:nth-child(4){animation-delay:.09s}.top.menu-open .tabbar a:nth-child(5){animation-delay:.12s}
+  .menu-scrim{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.25)}
+}
+.gear-ic{fill:none}
+#gear:hover .gear-ic,.tabbar a.on .gear-ic{animation:gearSpin .8s cubic-bezier(.2,.8,.2,1)}
+@keyframes gearSpin{from{transform:rotate(-120deg)}}
+.gear-ic{transform-origin:50% 50%}
+
+/* ===== смена темы ===== */
+#thm .sun,#thm .moon{transform-box:fill-box;transform-origin:center;animation:thmSwap .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes thmSwap{from{transform:rotate(-120deg) scale(.3);opacity:0}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){z-index:2}
+html.theme-fade,html.theme-fade *{transition:background-color .4s,color .4s,border-color .4s,fill .4s!important}
