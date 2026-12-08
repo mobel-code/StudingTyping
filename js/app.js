@@ -198,7 +198,7 @@ function confirmReset() {
   m.querySelector('#rtNo').focus();
   yes.onclick = () => {
     const keep = {};
-    ['theme', 'layout', 'sound', 'vol', 'sndOk', 'sndBad', 'sndVer', 'keyboard', 'hands', 'pauseOnMouse', 'chatCfg'].forEach(k => { if (k in S) keep[k] = S[k]; });
+    ['theme', 'layout', 'sound', 'vol', 'sndOk', 'sndBad', 'sndVer', 'keyboard', 'hands', 'pauseOnMouse', 'chatCfg', 'colors', 'keyColors'].forEach(k => { if (k in S) keep[k] = S[k]; });
     try { localStorage.removeItem(Store.key); } catch (e) { /* ignore */ }
     Object.keys(S).forEach(k => delete S[k]);
     Object.assign(S, Store.load(), keep); Store.data = S; Store.save();
@@ -363,6 +363,21 @@ function renderStats() {
     const ro = new ResizeObserver(draw); ro.observe(box); onLeave(() => ro.disconnect());
   }
   $('#reset').onclick = confirmReset;
+  // цвета
+  const cset = () => { S.colors = S.colors || {}; return S.colors[themeKey()] = S.colors[themeKey()] || {}; };
+  const syncInputs = () => view().querySelectorAll('[data-clr]').forEach(inp => {
+    const d = COLOR_DEFS.find(x => x[0] === inp.dataset.clr); inp.value = cssHex(d[1]);
+    view().querySelector(`[data-undo="${d[0]}"]`).hidden = !cset()[d[0]];
+  });
+  view().querySelectorAll('[data-clr]').forEach(inp => {
+    inp.oninput = () => { cset()[inp.dataset.clr] = inp.value; applyColors(); view().querySelector(`[data-undo="${inp.dataset.clr}"]`).hidden = false; };
+    inp.onchange = () => { Store.save(); syncInputs(); };
+  });
+  view().querySelectorAll('[data-undo]').forEach(b => b.onclick = e => { e.preventDefault(); delete cset()[b.dataset.undo]; Store.save(); applyColors(); syncInputs(); });
+  view().querySelectorAll('[data-pal]').forEach(b => b.onclick = () => {
+    S.colors = S.colors || {}; S.colors[themeKey()] = { ...PALETTES[+b.dataset.pal][1] }; Store.save(); applyColors(); syncInputs();
+  });
+  $('#clrReset').onclick = () => { if (S.colors) delete S.colors[themeKey()]; Store.save(); applyColors(); syncInputs(); };
 }
 
 /* ---------- Тема ---------- */
@@ -373,6 +388,50 @@ function applyTheme() {
   root.classList.toggle('is-dark', dark);
   const b = $('#thm'); if (b) { b.setAttribute('aria-label', dark ? 'Светлая тема' : 'Тёмная тема'); b.dataset.dark = dark; }
   const app = $('#app.chat-app'); if (app) { app.classList.toggle('skin-direct', dark); app.classList.toggle('skin-messenger', !dark); }
+  applyColors();
+}
+
+/* ---------- Свои цвета: отдельно для тёмной и светлой темы ---------- */
+const COLOR_DEFS = [
+  ['bg', '--bg', 'Фон', 'страница'],
+  ['panel', '--panel', 'Панели', 'карточки и клавиатура'],
+  ['ink', '--ink', 'Текст', 'надписи и кнопки'],
+  ['todo', '--todo', 'Текст для печати', 'ещё не набран'],
+  ['caret', '--caret', 'Курсор', 'текущая буква'],
+  ['ok', '--ok', 'Верно', 'набранные буквы'],
+  ['bad', '--bad', 'Ошибка', 'неверные буквы'],
+  ['brand', '--brand', 'Акцент', 'кнопки, ссылки, отметки'],
+  ['key', '--key', 'Клавиши', 'фон клавиш'],
+  ['keyInk', '--key-ink', 'Буквы на клавишах', ''],
+  ['keyHi', '--key-hi', 'Подсветка клавиши', 'в режиме «один цвет»'],
+];
+const PALETTES = [
+  ['Полночь', { bg: '#0b1020', panel: '#141b35', ink: '#e6ebff', todo: '#4c5780', caret: '#8fb0ff', ok: '#7ee0a8', bad: '#ff6b81', brand: '#5b7cff', key: '#0f1530', keyInk: '#cfd8ff', keyHi: '#8fb0ff' }],
+  ['Закат', { bg: '#1d1520', panel: '#2a1e2c', ink: '#ffe9d6', todo: '#7a6070', caret: '#ffb36b', ok: '#ffd27a', bad: '#ff5e7e', brand: '#ff7a59', key: '#241a27', keyInk: '#ffe9d6', keyHi: '#ffb36b' }],
+  ['Лес', { bg: '#0e1913', panel: '#16261d', ink: '#e1f1e5', todo: '#4f6a5a', caret: '#a6e88a', ok: '#a6e88a', bad: '#ff7b72', brand: '#3fb27f', key: '#122018', keyInk: '#dff0e3', keyHi: '#a6e88a' }],
+  ['Контраст', { bg: '#000000', panel: '#121212', ink: '#ffffff', todo: '#7a7a7a', caret: '#ffe600', ok: '#00e58a', bad: '#ff3355', brand: '#ffe600', key: '#000000', keyInk: '#ffffff', keyHi: '#ffe600' }],
+  ['Бумага', { bg: '#f6f0e4', panel: '#ebe2d0', ink: '#3a3226', todo: '#b0a289', caret: '#c0562f', ok: '#4f7a3a', bad: '#c0392b', brand: '#c0562f', key: '#fbf7ef', keyInk: '#3a3226', keyHi: '#e8a06a' }],
+  ['Мята', { bg: '#f1fbf6', panel: '#dff3ea', ink: '#12352a', todo: '#98bdaf', caret: '#0e9f6e', ok: '#0e9f6e', bad: '#e5484d', brand: '#0e9f6e', key: '#ffffff', keyInk: '#12352a', keyHi: '#6fdcae' }],
+  ['Лаванда', { bg: '#f5f3ff', panel: '#e9e5fb', ink: '#2a2346', todo: '#aaa2cc', caret: '#7c5cff', ok: '#2f9e6b', bad: '#e5484d', brand: '#7c5cff', key: '#ffffff', keyInk: '#2a2346', keyHi: '#b9a6ff' }],
+];
+const themeKey = () => document.documentElement.classList.contains('is-dark') ? 'dark' : 'light';
+function applyColors() {
+  const root = document.documentElement, c = (S.colors || {})[themeKey()] || {};
+  COLOR_DEFS.forEach(([k, v]) => c[k] ? root.style.setProperty(v, c[k]) : root.style.removeProperty(v));
+  // из фона и текста выводим приглушённый текст, линии и второй фон панелей
+  const base = c.bg || c.ink || c.panel;
+  [['--muted', 'color-mix(in srgb,var(--ink) 62%,var(--bg))'], ['--line', 'color-mix(in srgb,var(--ink) 14%,var(--bg))'], ['--panel2', 'color-mix(in srgb,var(--ink) 8%,var(--panel))']]
+    .forEach(([v, val]) => base ? root.style.setProperty(v, val) : root.style.removeProperty(v));
+  root.classList.toggle('mono-keys', S.keyColors === 'mono');
+  const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = c.brand || '#2f5bff';
+}
+/* текущий цвет CSS-переменной в виде #rrggbb — для <input type=color> */
+function cssHex(v) {
+  const p = document.createElement('i'); p.style.color = `var(${v})`; p.style.display = 'none'; document.body.appendChild(p);
+  const col = getComputedStyle(p).color; p.remove();
+  // rgb(…) — 0…255; color(srgb …) (так браузер отдаёт color-mix) — 0…1
+  const k = col.startsWith('color(') ? 255 : 1, m = (col.replace(/^color\(srgb/, '').match(/[\d.]+/g) || [0, 0, 0]);
+  return '#' + m.slice(0, 3).map(n => Math.min(255, Math.round(+n * k)).toString(16).padStart(2, '0')).join('');
 }
 /* смена темы: новая тема «растекается» кругом от кнопки */
 document.addEventListener('click', e => {
@@ -406,6 +465,20 @@ function renderSettings() {
     <div class="set-card"><h2>Оформление</h2>
       <div class="set-row"><div><b>Тема</b><small>«Авто» берёт тему системы. Чат-практика тоже следует теме</small></div><div class="group">${seg('theme', 'auto', 'Авто', S.theme || 'auto')}${seg('theme', 'dark', 'Тёмная', S.theme)}${seg('theme', 'light', 'Светлая', S.theme)}</div></div>
     </div>
+    <div class="set-card" id="colors"><h2>Цвета</h2>
+      <p class="muted" style="margin:0 0 8px;font-size:14px">Сейчас настраиваешь <b>${themeKey() === 'dark' ? 'тёмную' : 'светлую'}</b> тему — у каждой темы свои цвета.</p>
+      <div class="clr-preview" aria-hidden="true">
+        <div class="text-card"><span class="c ok">п</span><span class="c ok">р</span><span class="c ok">и</span><span class="c bad">а</span><span class="c cur">е</span><span class="c">т</span><span class="c"> </span><span class="c">м</span><span class="c">и</span><span class="c">р</span></div>
+        <div class="kb-wrap" style="padding:10px;margin:0;max-width:none"><div class="kb"><div class="kb-row">${['ф', 'ы', 'в', 'а', 'п', 'р', 'о', 'л', 'д'].map((c, i) => `<div class="key f${[0, 1, 2, 3, 3, 4, 4, 5, 6][i]}${c === 'е' || i === 4 ? ' next' : ''}"><span>${c}</span></div>`).join('')}</div></div></div>
+        <button class="btn primary pv-btn" tabindex="-1">Кнопка</button>
+      </div>
+      <h3>Готовые палитры</h3>
+      <div class="pal-grid">${PALETTES.map(([n, p], i) => `<button class="pal" data-pal="${i}" style="--pb:${p.bg};--pi:${p.ink}">${n}<i>${['caret', 'ok', 'bad', 'brand'].map(k => `<b style="background:${p[k]}"></b>`).join('')}</i></button>`).join('')}</div>
+      <h3>Свои цвета <small>нажми на кружок</small></h3>
+      <div class="clr-grid">${COLOR_DEFS.map(([k, v, name, hint]) => `<label class="clr"><input type="color" data-clr="${k}" value="${cssHex(v)}"><span>${name}${hint ? `<small>${hint}</small>` : ''}</span><button class="undo" data-undo="${k}" title="Вернуть" aria-label="Вернуть цвет «${name}»"${(S.colors?.[themeKey()] || {})[k] ? '' : ' hidden'}>↺</button></label>`).join('')}</div>
+      <div class="set-row"><div><b>Подсветка клавиш</b><small>Цвета зон пальцев или один цвет</small></div><div class="group">${seg('keyColors', 'fingers', 'Цвета пальцев', S.keyColors || 'fingers')}${seg('keyColors', 'mono', 'Один цвет', S.keyColors)}</div></div>
+      <div class="set-row"><div><b>Сбросить цвета</b><small>Вернуть стандартные цвета этой темы</small></div><button class="btn ghost" id="clrReset">Сбросить</button></div>
+    </div>
     <div class="set-card"><h2>Звук</h2>
       <div class="set-row"><div><b>Звук печати</b></div>${onoff('sound')}</div>
       <div class="snd-lock${soundOff ? ' off' : ''}">
@@ -431,7 +504,7 @@ function renderSettings() {
     const k = b.dataset.set, v = b.dataset.v;
     S[k] = v === 'true' ? true : v === 'false' ? false : v;
     Store.save();
-    if (k === 'theme') applyTheme();
+    if (k === 'theme' || k === 'keyColors') applyTheme();
     if (k === 'layout') syncLayoutSwitch();
     if (k === 'sound') syncSound();
     renderSettings();
@@ -444,6 +517,21 @@ function renderSettings() {
   $('#vol').oninput = e => { S.vol = +e.target.value; $('#volv').textContent = Math.round(S.vol * 100) + '%'; };
   $('#vol').onchange = () => { Store.save(); Sound.play('ok'); };
   $('#reset').onclick = confirmReset;
+  // цвета
+  const cset = () => { S.colors = S.colors || {}; return S.colors[themeKey()] = S.colors[themeKey()] || {}; };
+  const syncInputs = () => view().querySelectorAll('[data-clr]').forEach(inp => {
+    const d = COLOR_DEFS.find(x => x[0] === inp.dataset.clr); inp.value = cssHex(d[1]);
+    view().querySelector(`[data-undo="${d[0]}"]`).hidden = !cset()[d[0]];
+  });
+  view().querySelectorAll('[data-clr]').forEach(inp => {
+    inp.oninput = () => { cset()[inp.dataset.clr] = inp.value; applyColors(); view().querySelector(`[data-undo="${inp.dataset.clr}"]`).hidden = false; };
+    inp.onchange = () => { Store.save(); syncInputs(); };
+  });
+  view().querySelectorAll('[data-undo]').forEach(b => b.onclick = e => { e.preventDefault(); delete cset()[b.dataset.undo]; Store.save(); applyColors(); syncInputs(); });
+  view().querySelectorAll('[data-pal]').forEach(b => b.onclick = () => {
+    S.colors = S.colors || {}; S.colors[themeKey()] = { ...PALETTES[+b.dataset.pal][1] }; Store.save(); applyColors(); syncInputs();
+  });
+  $('#clrReset').onclick = () => { if (S.colors) delete S.colors[themeKey()]; Store.save(); applyColors(); syncInputs(); };
 }
 
 /* ---------- Запуск ---------- */
