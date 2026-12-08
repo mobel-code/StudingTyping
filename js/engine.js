@@ -103,7 +103,7 @@ const Input = {
     this.el.value = SENT; this.last = SENT;
     try { this.el.setSelectionRange(SENT.length, SENT.length); } catch (e) { /* ignore */ }
   },
-  emit(ev) { if (this.handler) this.handler(ev); },
+  emit(ev) { if (ev.type === 'char' && this.onChar) this.onChar(ev.ch); if (this.handler) this.handler(ev); },
   on(fn) { this.handler = fn; this.focus(); },
   focus() {
     if (!this.el) return;

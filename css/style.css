@@ -386,7 +386,8 @@ body.chat-full .send{width:50px;height:50px}
 .pause-veil[hidden]{display:none}
 .pause-veil>div{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:20px}
 .pause-veil b{font-size:28px}.pause-veil p{margin:0;color:var(--muted)}.pause-veil small{color:var(--muted)}
-.paused .text-card,.lesson.paused .kb-wrap{filter:blur(6px)}
+.paused .text-card{filter:blur(6px)}
+.text-wrap{position:relative}
 .words-box.paused .words{filter:blur(7px)}
 .pause-veil.compact{border-radius:12px;background:color-mix(in srgb,var(--bg) 35%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}
 .pause-veil.compact>div{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-family:Onest,sans-serif;font-size:16px}
@@ -513,3 +514,20 @@ body:has(.modal:not([hidden])) .top{opacity:1}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-new(root){z-index:2}
 html.theme-fade,html.theme-fade *{transition:background-color .4s,color .4s,border-color .4s,fill .4s!important}
+
+/* ===== клавиатура-подсказка на телефоне ===== */
+.kb-wrap.phone{max-width:520px;padding:6px 4px 8px;border-radius:12px;margin-top:8px}
+.kb-wrap.phone .kb,.kb-wrap.phone .kb-row{gap:4px}
+.kb-wrap.phone .kb-row{justify-content:center}
+.kb-wrap.phone .key{flex:1 1 0;aspect-ratio:auto;height:36px;max-height:none;max-width:44px;border-radius:6px;border-bottom-width:2px;font:500 15px Onest,sans-serif}
+.kb-wrap.phone .key.home::after{display:none}
+.kb-wrap.phone .k-ShiftL,.kb-wrap.phone .k-Backspace{flex:1.35 1 0;max-width:none}
+.kb-wrap.phone .k-Num,.kb-wrap.phone .k-Enter{flex:1.6 1 0;max-width:none;font-size:13px}
+.kb-wrap.phone .k-Space{flex:5 1 0;max-width:none;height:36px;font-size:12px;color:var(--muted)}
+.kb-wrap.phone .key.next{color:#111}
+@media(max-width:860px) and (pointer:coarse){#tHands{display:none}}
+/* подсказка о языке клавиатуры */
+.lay-toast{position:fixed;left:50%;top:calc(var(--vvt,0px) + var(--hdr,60px) + 10px);z-index:70;transform:translate(-50%,-10px);opacity:0;pointer-events:none;
+  padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font:600 14px Onest,sans-serif;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .2s,transform .25s cubic-bezier(.2,.8,.2,1)}
+.lay-toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:860px) and (pointer:coarse){.finger-hint{display:none}}

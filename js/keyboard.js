@@ -9,29 +9,53 @@ const KB_ROWS = [
   ['Space'],
 ];
 const KB_LABEL = { Backspace: '⌫', Tab: 'tab', Caps: 'caps', Enter: 'enter', ShiftL: 'shift', ShiftR: 'shift', Space: '' };
+const PHONE_LABEL = { Backspace: '⌫', ShiftL: '⇧', Enter: '↵', Num: '123', Space: 'пробел' };
+/* телефон (сенсорный экран и узкое окно) — показываем раскладку как у клавиатуры телефона */
+const isPhone = () => matchMedia('(max-width:860px) and (pointer:coarse)').matches;
 
 class Keyboard {
   constructor(root, layout, opts = {}) {
     this.root = root; this.layout = layout; this.opts = opts;
     this.map = charMap(layout);
     this.tips = null; this.raf = 0;
-    root.classList.add('kb-wrap');
-    root.innerHTML = `<div class="kb" role="img" aria-label="Подсказка: какой палец нажимает клавишу">${KB_ROWS.map(row =>
+    this.phone = opts.phone ?? isPhone();
+    root.classList.add('kb-wrap'); root.classList.toggle('phone', this.phone);
+    const rows = this.phone ? this.phoneRows() : KB_ROWS;
+    root.innerHTML = `<div class="kb" role="img" aria-label="Подсказка: какую клавишу нажать">${rows.map(row =>
       `<div class="kb-row">${row.map(id => this.keyHtml(id)).join('')}</div>`).join('')}</div>
       <svg class="hands" aria-hidden="true"></svg>`;
     this.kb = root.querySelector('.kb');
     this.svg = root.querySelector('.hands');
     this.keys = {};
     root.querySelectorAll('.key').forEach(k => { this.keys[k.dataset.id] = k; });
+    if (this.phone) this.phoneAliases();
     this.active = new Set(); this.activeFinger = new Set();
-    this.showHands(opts.hands !== false);
+    this.showHands(!this.phone && opts.hands !== false);
     this.ro = new ResizeObserver(() => { cancelAnimationFrame(this.raf); this.tips = null; this.drawHands(true); });
     this.ro.observe(this.kb);
     Keyboard.all.add(this);
   }
+  /* ряды телефонной клавиатуры: только буквы (ъ и ё — долгим нажатием на ь и е) */
+  phoneRows() {
+    const L = LAYOUTS[this.layout];
+    const rows = [1, 2, 3].map(r => [...ROW_IDS[r]].filter((id, i) => { const c = [...L.norm[r]][i]; return /\p{L}/u.test(c) && !'ъё'.includes(c); }));
+    rows[2] = ['ShiftL', ...rows[2], 'Backspace'];
+    rows.push(['Num', 'Space', 'Enter']);
+    return rows;
+  }
+  /* клавиши, которых на телефоне нет, подсвечивают ближайшую по смыслу */
+  phoneAliases() {
+    const near = { 'ъ': 'ь', 'ё': 'е' }, idOf = {};
+    Object.entries(this.map).forEach(([ch, m]) => { if (!m.shift) idOf[ch] = m.id; });
+    ['ShiftR', 'Tab', 'Caps', ...ROW_IDS.join('')].forEach(id => {
+      if (this.keys[id]) return;
+      const ch = keyChar(this.layout, id);
+      this.keys[id] = id === 'ShiftR' ? this.keys.ShiftL : (near[ch] && this.keys[idOf[near[ch]]]) || this.keys.Num;
+    });
+  }
   keyHtml(id) {
     const f = fingerOf(id), r = ROW_IDS.findIndex(s => s.includes(id));
-    let top = '', main = KB_LABEL[id] ?? '';
+    let top = '', main = (this.phone ? PHONE_LABEL[id] : null) ?? KB_LABEL[id] ?? '';
     if (r >= 0) {
       const i = ROW_IDS[r].indexOf(id), L = LAYOUTS[this.layout];
       const n = [...L.norm[r]][i], s = [...L.shift[r]][i];

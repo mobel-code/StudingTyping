@@ -40,6 +40,17 @@ document.addEventListener('click', e => {
   if (b) { S.layout = b.dataset.l; Store.save(); syncLayoutSwitch(); route(); }
 });
 
+/* Набрал латиницу в русском режиме (или наоборот) — подсказать сменить язык клавиатуры */
+let layToastT = 0;
+Input.onChar = ch => {
+  const ru = S.layout === 'ru';
+  if (!(ru ? /[a-z]/i : /[а-яё]/i).test(ch)) return;
+  let t = $('.lay-toast');
+  if (!t) { t = document.createElement('div'); t.className = 'lay-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = ru ? '🌐 Переключи клавиатуру на русский язык' : '🌐 Switch your keyboard to English';
+  t.classList.add('show'); clearTimeout(layToastT); layToastT = setTimeout(() => t.classList.remove('show'), 2600);
+};
+
 /* Меню разделов на телефоне — выпадает из шапки */
 function setMenu(open) {
   const top = $('.top'), btn = $('#menuBtn'); if (!top || !btn) return;
@@ -219,7 +230,7 @@ function renderLesson(id) {
       </div>
     </div>
     ${data.fresh.length ? `<p class="hint-new">Новые клавиши: ${data.fresh.map(c => `<kbd>${esc(c)}</kbd>`).join(' ')} — ${[...new Set(lesson.keys.split('').map(k => FINGER_NAMES[fingerOf(k)]))].join(', ')}</p>` : lesson.target ? `<p class="hint-new">Цель урока: <b>${lesson.target} WPM</b> при точности от 85%</p>` : ''}
-    <div class="text-card" id="text" aria-live="off"></div>
+    <div class="text-wrap"><div class="text-card" id="text" aria-live="off"></div></div>
     <p class="finger-hint" id="fh"></p>
     <div id="kb" ${S.keyboard ? '' : 'hidden'}></div>
     <div class="focus-veil">Нажми сюда и печатай</div>
@@ -287,9 +298,9 @@ function renderLesson(id) {
   }
   startScreen();
   let pausedAt = 0;
-  const guard = pauseGuard($('.lesson'), () => typer.start && !typer.done && $('#res').hidden,
+  const guard = pauseGuard($('.text-wrap'), () => typer.start && !typer.done && $('#res').hidden,
     () => { pausedAt = performance.now(); },
-    () => { if (typer.start) typer.start += performance.now() - pausedAt; });
+    () => { if (typer.start) typer.start += performance.now() - pausedAt; }, true);
   Input.on(ev => {
     if (ev.type === 'key') return;
     if (guard.paused && (ev.type === 'char' || ev.type === 'back')) { guard.resume(); return; }
@@ -335,7 +346,7 @@ function renderStats() {
     </tbody></table></div>` : '<p class="empty">Пока пусто.</p>'}
     <div class="danger"><button class="btn ghost" id="reset">Сбросить прогресс</button></div>
   </section>`;
-  const kb = new Keyboard($('#heat'), S.layout, { hands: false });
+  const kb = new Keyboard($('#heat'), S.layout, { hands: false, phone: false });
   kb.heat(S.keys); onLeave(() => kb.destroy());
   const box = $('#chart'), svg = box.querySelector('svg');
   if (svg) {
