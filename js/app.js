@@ -557,6 +557,6 @@ syncLayoutSwitch();
 syncSound();
 applyTheme();
 route();
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor) { // в APK всё и так внутри
   navigator.serviceWorker.register('sw.js').catch(() => { /* в песочнице недоступно */ });
 }

@@ -1,5 +1,5 @@
 /* SocialType — офлайн-кэш для установки на телефон (PWA) */
-const CACHE = 'socialtype-v16';
+const CACHE = 'socialtype-v17';
 /* при установке кэшируем только оболочку; 3D-руки, модель и звуки попадут в кэш при первом использовании */
 const FILES = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/engine.js', 'js/keyboard.js', 'js/test.js', 'js/chat.js', 'js/app.js', 'manifest.webmanifest', 'icon.svg', 'favicon.ico', 'img/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

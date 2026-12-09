@@ -1,0 +1,10 @@
+{
+  "appId": "app.socialtype.typing",
+  "appName": "SocialType",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0c0e13",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

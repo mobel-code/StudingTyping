@@ -5,6 +5,11 @@ PICTURE: живая клавиатура с руками, которые тян�
 COLOUR and TYPE: синий #2f5bff поле, коралл #ff5a3c акцент, белый/графит; Onest + JetBrains Mono для текста печати.
 LAYOUT: шапка, полоса-герой, извилистая дорога уровней; на телефоне — нижняя панель вкладок.
 */
+/* шрифты лежат в проекте (SIL OFL) — работают без интернета и без запросов к Google */
+@font-face{font-family:'Onest';font-style:normal;font-display:swap;font-weight:100 900;src:url(../fonts/onest-cyrillic-wght-normal.woff2) format('woff2-variations'),url(../fonts/onest-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Onest';font-style:normal;font-display:swap;font-weight:100 900;src:url(../fonts/onest-latin-wght-normal.woff2) format('woff2-variations'),url(../fonts/onest-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-display:swap;font-weight:100 900;src:url(../fonts/jetbrains-mono-cyrillic-wght-normal.woff2) format('woff2-variations'),url(../fonts/jetbrains-mono-cyrillic-wght-normal.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'JetBrains Mono';font-style:normal;font-display:swap;font-weight:100 900;src:url(../fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2-variations'),url(../fonts/jetbrains-mono-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#0c0e13);--ink:light-dark(#12151c,#eef1f6);--muted:light-dark(#5b6372,#9aa3b2);
   --panel:light-dark(#f3f5f9,#151922);--panel2:light-dark(#e9edf4,#1d2230);--line:light-dark(#dfe3eb,#262c39);
@@ -33,7 +38,7 @@ kbd{font:500 .85em var(--mono);background:var(--panel2);border:1px solid var(--l
 .empty{color:var(--muted);padding:24px 0}
 
 /* шапка и навигация */
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:24px;padding:10px max(5vw,16px);padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:24px;padding:10px max(5vw,16px);padding-top:max(10px,env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;gap:8px;text-decoration:none;font-size:20px;font-weight:500}
 .logo svg{width:34px;height:34px}.logo b{font-weight:800;color:var(--brand)}
 .nav{display:flex;gap:4px;margin-inline:auto}
@@ -352,7 +357,7 @@ body.chat-full .send{width:50px;height:50px}
 
 /* телефон: компактнее, без экранной клавиатуры там, где открыта клавиатура телефона */
 @media(max-width:860px){
-  .top{gap:10px;padding-block:8px}
+  .top{gap:10px;padding-block:8px;padding-top:max(8px,env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))}
   .logo{font-size:18px}.logo svg{width:30px;height:30px}
   .snd{width:40px;height:40px}.lang button{min-height:34px;padding:6px 10px}
   body[data-view=test] .test{min-height:auto;padding-inline:14px}

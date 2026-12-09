@@ -50,3 +50,17 @@ python3 -m http.server 5180
 - **Звуки клавиш и ошибок** — из Monkeytype (https://github.com/monkeytypegame/monkeytype),
   лицензия **GPL-3.0** (текст: `sounds/mt/LICENSE-GPL-3.0.txt`). Файлы переведены в моно 32 кГц,
   лежат в `sounds/mt/`.
+
+## Android-приложение (APK, работает без интернета)
+
+Папка `apk/` — обёртка [Capacitor](https://capacitorjs.com): весь сайт (код, 3D-руки, звуки, шрифты) упакован внутрь APK, интернет не нужен.
+
+Сборка (нужны Android Studio и Node.js):
+
+```bash
+cd apk && npm run build
+```
+
+Готовый файл: `apk/dist/SocialType-debug.apk`. Сборка идёт в `~/Library/Caches/socialtype-apk` — вне iCloud, иначе iCloud создаёт копии файлов «… 2».
+
+Шрифты Onest и JetBrains Mono лежат в `fonts/` (SIL Open Font License 1.1).

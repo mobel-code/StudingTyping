@@ -1,0 +1,15 @@
+{
+  "name": "socialtype-apk",
+  "private": true,
+  "version": "1.0.0",
+  "description": "SocialType как Android-приложение: весь сайт упакован внутрь, работает без интернета",
+  "scripts": {
+    "build": "./build.sh",
+    "release": "./build.sh assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/cli": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  }
+}
