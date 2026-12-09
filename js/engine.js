@@ -60,7 +60,7 @@ const Input = {
        Поэтому сравниваем текущее значение поля с прошлым и выдаём разницу сразу,
        не дожидаясь конца слова. */
     el.addEventListener('compositionstart', () => { this.composing = true; });
-    el.addEventListener('compositionend', () => { this.composing = false; this.diff(); this.reset(); });
+    el.addEventListener('compositionend', () => { this.composing = false; this.diff(); this.tidy(); });
     el.addEventListener('input', e => {
       Sound.init();
       const it = e.inputType || '';
@@ -69,7 +69,7 @@ const Input = {
         if (it === 'insertLineBreak' || it === 'insertParagraph') { this.reset(); this.emit({ type: 'enter' }); return; }
       }
       this.diff();
-      if (!this.composing && !e.isComposing) this.reset();
+      if (!this.composing && !e.isComposing) this.tidy();
     });
     el.addEventListener('keydown', e => {
       Sound.init();
@@ -99,6 +99,10 @@ const Input = {
     for (const ch of added) this.emit(ch === '\n' ? { type: 'enter' } : { type: 'char', ch });
   },
   flush() { this.diff(); this.reset(); },
+  /* Поле НЕ очищаем после каждой буквы: любое программное изменение значения
+     заставляет клавиатуру телефона перезапускаться (подсказки, автозамена) — отсюда
+     подвисания. Чистим редко: когда текста накопилось много или стёрли «затравку». */
+  tidy() { const v = this.el.value; if (v.length > 120 || !v.startsWith(SENT)) this.reset(); },
   reset() {
     this.el.value = SENT; this.last = SENT;
     try { this.el.setSelectionRange(SENT.length, SENT.length); } catch (e) { /* ignore */ }

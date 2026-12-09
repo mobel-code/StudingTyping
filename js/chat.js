@@ -41,7 +41,7 @@ function renderChat() {
   const seg = (k, v, label, dis) => `<button class="seg${cfg[k] === v ? ' on' : ''}" data-cfg="${k}" data-v="${v}"${dis ? ' disabled' : ''}>${label}</button>`;
   const isRnd = cfg.mode === 'random';
   const chat = chats.find(c => c.id === ChatState.id);
-  document.body.classList.toggle('chat-full', !!chat);
+  document.body.classList.toggle('chat-full', !!chat); if (typeof syncVV === 'function') syncVV({ type: 'resize' });
   onLeave(() => { if (!location.hash.startsWith('#chat')) { ChatState.id = null; exitFull(); } });
 
   view().innerHTML = `

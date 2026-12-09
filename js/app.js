@@ -48,6 +48,7 @@ Input.onChar = ch => {
   let t = $('.lay-toast');
   if (!t) { t = document.createElement('div'); t.className = 'lay-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   t.textContent = ru ? '🌐 Переключи клавиатуру на русский язык' : '🌐 Switch your keyboard to English';
+  const vv = window.visualViewport; t.style.top = `${(vv ? vv.offsetTop : 0) + ($('.top')?.offsetHeight || 60) + 10}px`;
   t.classList.add('show'); clearTimeout(layToastT); layToastT = setTimeout(() => t.classList.remove('show'), 2600);
 };
 
@@ -363,21 +364,6 @@ function renderStats() {
     const ro = new ResizeObserver(draw); ro.observe(box); onLeave(() => ro.disconnect());
   }
   $('#reset').onclick = confirmReset;
-  // цвета
-  const cset = () => { S.colors = S.colors || {}; return S.colors[themeKey()] = S.colors[themeKey()] || {}; };
-  const syncInputs = () => view().querySelectorAll('[data-clr]').forEach(inp => {
-    const d = COLOR_DEFS.find(x => x[0] === inp.dataset.clr); inp.value = cssHex(d[1]);
-    view().querySelector(`[data-undo="${d[0]}"]`).hidden = !cset()[d[0]];
-  });
-  view().querySelectorAll('[data-clr]').forEach(inp => {
-    inp.oninput = () => { cset()[inp.dataset.clr] = inp.value; applyColors(); view().querySelector(`[data-undo="${inp.dataset.clr}"]`).hidden = false; };
-    inp.onchange = () => { Store.save(); syncInputs(); };
-  });
-  view().querySelectorAll('[data-undo]').forEach(b => b.onclick = e => { e.preventDefault(); delete cset()[b.dataset.undo]; Store.save(); applyColors(); syncInputs(); });
-  view().querySelectorAll('[data-pal]').forEach(b => b.onclick = () => {
-    S.colors = S.colors || {}; S.colors[themeKey()] = { ...PALETTES[+b.dataset.pal][1] }; Store.save(); applyColors(); syncInputs();
-  });
-  $('#clrReset').onclick = () => { if (S.colors) delete S.colors[themeKey()]; Store.save(); applyColors(); syncInputs(); };
 }
 
 /* ---------- Тема ---------- */
@@ -539,10 +525,25 @@ Input.init();
 Input.onRestart = () => route();
 document.addEventListener('pointerdown', () => Sound.init(), { once: true });
 /* Высота видимой области (на телефоне её уменьшает экранная клавиатура) */
-function syncVV() {
-  const v = window.visualViewport; if (!v) return;
-  document.documentElement.style.setProperty('--vvh', v.height + 'px');
-  document.documentElement.style.setProperty('--vvt', v.offsetTop + 'px');
+/* Не чаще раза за кадр. Переменные на <html> пересчитывают стили всей страницы,
+   поэтому при прокрутке обновляем их только в полноэкранном чате, где они нужны. */
+let vvRaf = 0, vvResize = true;
+function syncVV(e) {
+  if (e && e.type === 'resize') vvResize = true;
+  if (vvRaf) return;
+  vvRaf = requestAnimationFrame(() => {
+    vvRaf = 0;
+    const v = window.visualViewport; if (!v) return;
+    if (vvResize || document.body.classList.contains('chat-full')) {
+      const r = document.documentElement.style;
+      r.setProperty('--vvh', Math.round(v.height) + 'px');
+      r.setProperty('--vvt', Math.round(v.offsetTop) + 'px');
+      vvResize = false;
+    }
+    // скрытое поле ввода держим внутри видимой области: иначе iPhone на каждом
+    // нажатии прокручивает страницу к нему — экран дёргается и подтормаживает
+    Input.el.style.transform = `translateY(${Math.round(v.offsetTop + Math.min(120, v.height / 3))}px)`;
+  });
 }
 /* высота шапки и нижней панели — чтобы полноэкранный чат не закрывал навигацию */
 function syncBars() {
