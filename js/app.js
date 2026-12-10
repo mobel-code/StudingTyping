@@ -214,9 +214,11 @@ function confirmReset() {
   yes.onclick = () => {
     const keep = {};
     ['theme', 'layout', 'sound', 'vol', 'sndOk', 'sndBad', 'sndVer', 'keyboard', 'hands', 'pauseOnMouse', 'chatCfg', 'colors', 'keyColors'].forEach(k => { if (k in S) keep[k] = S[k]; });
+    keep.resetAt = Date.now();
     try { localStorage.removeItem(Store.key); } catch (e) { /* ignore */ }
     Object.keys(S).forEach(k => delete S[k]);
     Object.assign(S, Store.load(), keep); Store.data = S; Store.save();
+    Cloud.flush();
     close(); route();
   };
 }
@@ -495,10 +497,12 @@ function renderSettings() {
       <div class="set-row"><div><b>Руки на клавиатуре</b></div>${onoff('hands')}</div>
       <div class="set-row"><div><b>Пауза при движении мыши</b><small>Таймер останавливается, появляется «Продолжить»</small></div>${onoff('pauseOnMouse')}</div>
     </div>
+    <div class="set-card"><h2>Аккаунт</h2><div id="account"></div></div>
     <div class="set-card"><h2>Данные</h2>
-      <div class="set-row"><div><b>Прогресс хранится в этом браузере</b><small>Уроки, рекорды, история</small></div><button class="btn ghost" id="reset">Сбросить прогресс</button></div>
+      <div class="set-row"><div><b>${Cloud.state.user ? 'Прогресс хранится в аккаунте и в этом браузере' : 'Прогресс хранится в этом браузере'}</b><small>Уроки, рекорды, история</small></div><button class="btn ghost" id="reset">Сбросить прогресс</button></div>
     </div>
   </section>`;
+  drawAccount(); if (!Cloud.inApp) Cloud.load().catch(() => {});
   view().querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
     const k = b.dataset.set, v = b.dataset.v;
     S[k] = v === 'true' ? true : v === 'false' ? false : v;
@@ -531,6 +535,72 @@ function renderSettings() {
     S.colors = S.colors || {}; S.colors[themeKey()] = { ...PALETTES[+b.dataset.pal][1] }; Store.save(); applyColors(); syncInputs();
   });
   $('#clrReset').onclick = () => { if (S.colors) delete S.colors[themeKey()]; Store.save(); applyColors(); syncInputs(); };
+}
+
+/* ---------- Аккаунт: вход и синхронизация прогресса (js/cloud.js грузится по требованию) ---------- */
+const CLOUD_FLAG = 'socialtype-cloud';
+const Cloud = {
+  state: { ready: false, user: null, sync: '', syncedAt: 0, error: '' },
+  mod: null, p: null,
+  inApp: !!window.Capacitor,   // в APK вход через Google делается нативно — появится отдельным обновлением
+  load() {
+    if (!this.p) this.p = import(new URL('js/cloud.js?v=27', document.baseURI).href)
+      .then(m => { this.mod = m; m.start(this); return m; })
+      .catch(e => { this.p = null; this.set({ ready: true, sync: 'error', error: 'offline' }); throw e; });
+    return this.p;
+  },
+  set(patch) {
+    Object.assign(this.state, patch);
+    if ('user' in patch) { try { patch.user ? localStorage.setItem(CLOUD_FLAG, '1') : localStorage.removeItem(CLOUD_FLAG); } catch (e) { /* ignore */ } }
+    if (document.body.dataset.view === 'settings') drawAccount();
+  },
+  /* с сервера пришёл прогресс с другого устройства */
+  applied() {
+    saveLocal(); applyTheme(); syncLayoutSwitch(); syncSound();
+    if (['path', 'stats', 'settings'].includes(document.body.dataset.view)) route();
+  },
+  queue() { if (this.mod && this.state.user) this.mod.queue(); },
+  flush() { if (this.mod && this.state.user) this.mod.flush(); },
+  async signIn() {
+    this.set({ error: '' });
+    try { await (await this.load()).signInGoogle(); } catch (e) {
+      const c = e && e.code || '';
+      if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return this.set({});
+      this.set({ error: c === 'auth/popup-blocked' ? 'popup' : c === 'auth/network-request-failed' ? 'offline' : c || 'fail' });
+    }
+  },
+  async signOut() { await (await this.load()).logout(); },
+};
+/* каждое сохранение прогресса — ещё и в аккаунт (с задержкой, пачкой) */
+const saveLocal = Store.save.bind(Store);
+Store.save = () => { Store.data.updatedAt = Date.now(); saveLocal(); Cloud.queue(); };
+addEventListener('pagehide', () => Cloud.flush());
+
+const ERR_TEXT = { popup: 'Браузер заблокировал окно входа — разреши всплывающие окна для сайта.', offline: 'Нет связи с сервером. Проверь интернет и попробуй ещё раз.',
+  'auth/unauthorized-domain': 'Этот адрес сайта не добавлен в Firebase (Authorized domains).', 'auth/operation-not-allowed': 'Вход через Google не включён в Firebase.', 'auth/configuration-not-found': 'Вход ещё не настроен в Firebase (Authentication → Get started → Google).',
+  'permission-denied': 'Сервер не дал сохранить прогресс — проверь правила Firestore.' };
+function drawAccount() {
+  const box = $('#account'); if (!box) return;
+  const st = Cloud.state, u = st.user;
+  const err = st.error ? `<p class="acc-err" role="alert">${esc(ERR_TEXT[st.error] || 'Не получилось: ' + st.error)}</p>` : '';
+  const G = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.2H12v4.3h6a5.1 5.1 0 0 1-2.2 3.3v2.8h3.6c2-1.9 3.2-4.7 3.2-8.2z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14a6.6 6.6 0 0 1 0-4.2V7H2a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 7l3.7 2.9C6.6 7.3 9.1 5.4 12 5.4z"/></svg>';
+  const TG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#29A9EB"/><path fill="#fff" d="M5.4 11.7 16.8 7.3c.5-.2 1 .1.8.9l-1.9 9.1c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.3-4.8c.2-.2 0-.3-.3-.1l-6.6 4.1-2.8-.9c-.6-.2-.6-.6.1-.9z"/></svg>';
+  if (u) {
+    const when = st.sync === 'sync' ? 'Синхронизация…' : st.sync === 'error' ? 'Не удалось синхронизировать' : st.syncedAt ? `Прогресс сохранён в аккаунте · ${new Date(st.syncedAt).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' })}` : 'Подключено';
+    box.innerHTML = `<div class="acc-user">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : `<i>${esc((u.name || u.email || '?')[0].toUpperCase())}</i>`}
+      <div><b>${esc(u.name || 'Без имени')}</b><small>${esc(u.email)}</small><small class="acc-sync ${st.sync}">${when}</small></div>
+      <button class="btn ghost" id="accOut">Выйти</button></div>${err}`;
+    $('#accOut').onclick = () => Cloud.signOut();
+    return;
+  }
+  const busy = !st.ready && Cloud.p;
+  box.innerHTML = `<p class="muted acc-note">Войди, чтобы уроки, рекорды и настройки сохранялись в аккаунте и были одинаковыми на телефоне и компьютере. Без входа всё работает как раньше.</p>
+    <div class="acc-btns">
+      <button class="btn acc-g" id="accG"${Cloud.inApp || busy ? ' disabled' : ''}>${G}<span>Войти через Google</span></button>
+      <button class="btn acc-tg" disabled title="Скоро">${TG}<span>Telegram — скоро</span></button>
+    </div>
+    ${Cloud.inApp ? '<p class="muted acc-note">В приложении для Android вход появится в следующем обновлении. Пока можно войти на сайте.</p>' : ''}${err}`;
+  const g = $('#accG'); if (g) g.onclick = () => Cloud.signIn();
 }
 
 /* ---------- Запуск ---------- */
@@ -570,6 +640,8 @@ syncLayoutSwitch();
 syncSound();
 applyTheme();
 route();
+/* уже входили — после загрузки страницы подтягиваем прогресс из аккаунта */
+try { if (localStorage.getItem(CLOUD_FLAG) && !Cloud.inApp) addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => Cloud.load().catch(() => {}), { timeout: 2000 }), { once: true }); } catch (e) { /* ignore */ }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor) { // в APK всё и так внутри
   navigator.serviceWorker.register('sw.js').catch(() => { /* в песочнице недоступно */ });
 }

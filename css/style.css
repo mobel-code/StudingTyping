@@ -615,3 +615,19 @@ html.own-kb body.chat-full .chat-app{height:calc(var(--vvh,100dvh) - var(--hdr,6
   body>:not(.rotate-msg){visibility:hidden}
 }
 @keyframes rotHint{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
+
+/* ===== аккаунт ===== */
+.acc-note{margin:0 0 12px;font-size:14px;line-height:1.5}
+.acc-btns{display:flex;flex-wrap:wrap;gap:10px}
+.acc-btns .btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Onest,sans-serif;cursor:pointer}
+.acc-btns .btn svg{width:22px;height:22px;flex:none}
+.acc-btns .btn:disabled{opacity:.55;cursor:default}
+.acc-btns .acc-g:not(:disabled):hover{border-color:var(--brand)}
+.acc-user{display:flex;align-items:center;gap:14px}
+.acc-user img,.acc-user>i{width:52px;height:52px;border-radius:50%;flex:none;object-fit:cover}
+.acc-user>i{display:grid;place-items:center;background:var(--brand);color:#fff;font:700 22px Onest,sans-serif;font-style:normal}
+.acc-user>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.acc-user small{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.acc-user .acc-sync.ok{color:var(--ok)}.acc-user .acc-sync.error{color:var(--bad)}
+.acc-err{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);font-size:14px}
+@media(max-width:600px){.acc-btns .btn{flex:1 1 100%;justify-content:center}}
