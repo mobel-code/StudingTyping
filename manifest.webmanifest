@@ -6,7 +6,7 @@
   "start_url": "./#path",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait",
   "background_color": "#0c0e13",
   "theme_color": "#2f5bff",
   "lang": "ru",

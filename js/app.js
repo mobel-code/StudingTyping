@@ -31,31 +31,45 @@ function route() {
 }
 addEventListener('hashchange', route);
 
-/* Переключатель раскладки RU / EN */
+/* Язык печати: выпадающий список RU / EN / UZ (как меню разделов) */
 function syncLayoutSwitch() {
-  document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === S.layout));
+  document.querySelectorAll('[data-l]').forEach(b => { const on = b.dataset.l === S.layout; b.setAttribute('aria-checked', on); b.classList.toggle('on', on); });
+  const l = $('#langLbl'); if (l) l.textContent = LANG_CODES[S.layout] || S.layout.toUpperCase();
+}
+function setLang(open) {
+  const dd = $('#langDd'), btn = $('#langBtn'); if (!dd) return;
+  dd.classList.toggle('open', open); btn.setAttribute('aria-expanded', open);
+  if (open) setMenu(false);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('.lang button');
-  if (b) { S.layout = b.dataset.l; Store.save(); syncLayoutSwitch(); route(); }
+  if (e.target.closest('#langBtn')) { setLang(!$('#langDd').classList.contains('open')); return; }
+  const b = e.target.closest('[data-l]');
+  if (b) { setLang(false); if (b.dataset.l !== S.layout) { S.layout = b.dataset.l; Store.save(); syncLayoutSwitch(); route(); } return; }
+  if (!e.target.closest('#langDd')) setLang(false);
 });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setLang(false); });
 
-/* Набрал латиницу в русском режиме (или наоборот) — подсказать сменить язык клавиатуры */
+/* Набрал не те буквы (кириллицу вместо латиницы или наоборот) — подсказать сменить язык клавиатуры */
 let layToastT = 0;
 Input.onChar = ch => {
   const ru = S.layout === 'ru';
   if (!(ru ? /[a-z]/i : /[а-яё]/i).test(ch)) return;
   let t = $('.lay-toast');
   if (!t) { t = document.createElement('div'); t.className = 'lay-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-  t.textContent = ru ? '🌐 Переключи клавиатуру на русский язык' : '🌐 Switch your keyboard to English';
+  t.textContent = ru ? '🌐 Переключи клавиатуру на русский язык' : S.layout === 'uz' ? '🌐 Klaviaturani lotin yozuviga oʻtkazing' : '🌐 Switch your keyboard to English';
   const vv = window.visualViewport; t.style.top = `${(vv ? vv.offsetTop : 0) + ($('.top')?.offsetHeight || 60) + 10}px`;
   t.classList.add('show'); clearTimeout(layToastT); layToastT = setTimeout(() => t.classList.remove('show'), 2600);
 };
+
+/* Телефон: печатаем на своей клавиатуре приложения — системная не открывается */
+const OWN_KB = isPhone();
+if (OWN_KB) { document.documentElement.classList.add('own-kb'); document.getElementById('cap')?.setAttribute('inputmode', 'none'); }
 
 /* Меню разделов на телефоне — выпадает из шапки */
 function setMenu(open) {
   const top = $('.top'), btn = $('#menuBtn'); if (!top || !btn) return;
   top.classList.toggle('menu-open', open); btn.setAttribute('aria-expanded', open);
+  if (open) setLang(false);
   let scrim = $('.menu-scrim');
   if (open && !scrim) { scrim = document.createElement('div'); scrim.className = 'menu-scrim'; scrim.onclick = () => setMenu(false); document.body.appendChild(scrim); }
   if (!open && scrim) scrim.remove();
@@ -85,7 +99,7 @@ document.addEventListener('click', e => {
   if (!inTypeArea(e.target)) return;
   Input.focus();
   // поднять текст над экранной клавиатурой
-  if (matchMedia('(pointer:coarse)').matches) setTimeout(() => e.target.closest('[data-type-area]').scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
+  if (!OWN_KB && matchMedia('(pointer:coarse)').matches) setTimeout(() => e.target.closest('[data-type-area]').scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
 });
 
 function levelOf(xp) { let lvl = 1, need = 100, left = xp; while (left >= need) { left -= need; lvl++; need = Math.round(need * 1.25); } return { lvl, left, need }; }
@@ -231,10 +245,9 @@ function renderLesson(id) {
       </div>
     </div>
     ${data.fresh.length ? `<p class="hint-new">Новые клавиши: ${data.fresh.map(c => `<kbd>${esc(c)}</kbd>`).join(' ')} — ${[...new Set(lesson.keys.split('').map(k => FINGER_NAMES[fingerOf(k)]))].join(', ')}</p>` : lesson.target ? `<p class="hint-new">Цель урока: <b>${lesson.target} WPM</b> при точности от 85%</p>` : ''}
-    <div class="text-wrap"><div class="text-card" id="text" aria-live="off"></div></div>
+    <div class="text-wrap"><div class="text-card" id="text" aria-live="off"></div><div class="focus-veil">Нажми сюда и печатай</div></div>
     <p class="finger-hint" id="fh"></p>
     <div id="kb" ${S.keyboard ? '' : 'hidden'}></div>
-    <div class="focus-veil">Нажми сюда и печатай</div>
   </section>
   <div class="modal" id="res" hidden></div>`;
 
@@ -477,7 +490,7 @@ function renderSettings() {
       </div>
     </div>
     <div class="set-card"><h2>Печать</h2>
-      <div class="set-row"><div><b>Раскладка</b></div><div class="group">${seg('layout', 'ru', 'Русская', S.layout)}${seg('layout', 'en', 'English', S.layout)}</div></div>
+      <div class="set-row"><div><b>Раскладка</b></div><div class="group">${seg('layout', 'ru', 'Русская', S.layout)}${seg('layout', 'en', 'English', S.layout)}${seg('layout', 'uz', 'Oʻzbekcha', S.layout)}</div></div>
       <div class="set-row"><div><b>Экранная клавиатура</b><small>Подсказка под текстом</small></div>${onoff('keyboard')}</div>
       <div class="set-row"><div><b>Руки на клавиатуре</b></div>${onoff('hands')}</div>
       <div class="set-row"><div><b>Пауза при движении мыши</b><small>Таймер останавливается, появляется «Продолжить»</small></div>${onoff('pauseOnMouse')}</div>

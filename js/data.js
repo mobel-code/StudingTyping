@@ -16,7 +16,15 @@ const LAYOUTS = {
     norm: ['ё1234567890-=', 'йцукенгшщзхъ\\', 'фывапролджэ', 'ячсмитьбю.'],
     shift: ['Ё!"№;%:?*()_+', 'ЙЦУКЕНГШЩЗХЪ/', 'ФЫВАПРОЛДЖЭ', 'ЯЧСМИТЬБЮ,'],
   },
+  /* узбекский (латиница): раскладка QWERTY, oʻ и gʻ печатаются через апостроф — o' g' */
+  uz: {
+    name: 'Oʻzbekcha',
+    norm: ['`1234567890-=', "qwertyuiop[]\\", "asdfghjkl;'", 'zxcvbnm,./'],
+    shift: ['~!@#$%^&*()_+', 'QWERTYUIOP{}|', 'ASDFGHJKL:"', 'ZXCVBNM<>?'],
+  },
 };
+/* короткие подписи для переключателя языка */
+const LANG_CODES = { ru: 'RU', en: 'EN', uz: 'UZ' };
 
 /* Пальцы: 0 л.мизинец 1 л.безымянный 2 л.средний 3 л.указательный
            4 п.указательный 5 п.средний 6 п.безымянный 7 п.мизинец 8 большой */
@@ -95,6 +103,7 @@ const WORDS = {
   en: ('the be to of and a in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us is was are has had said did made find here thing many where right still own life tell world same last long great old big high small home house hand part place case week point fact group number night water room mother area money story month lot book eye job word side kind head far black white girl boy ask need feel try leave call keep let begin seem help talk turn start show hear play run move live hold bring write sit stand lose pay meet learn change lead watch follow stop read grow open walk win offer love wait send buy fall reach kill rest food idea dark fast free hard sure real best true full late easy fish deal sea red blue gold glad dad kid salad flag gas hall jade lake ask desk shall flash alfa'
   ).split(' '),
   ru: ('и в не на я быть он с что а по это она этот к но они мы как из у который то за свой весь год от так о для ты же все тот мочь вы человек такой его сказать только или еще бы себя один как уже до время если сам когда другой вот говорить наш мой знать стать при чтобы дело жизнь кто первый очень два день её новый рука даже во раз где там под можно ну какой после их работа без самый потом надо хотеть ли слово идти большой должен место иметь ничто то сейчас тут лицо каждый друг нет теперь ни глаз тоже тогда видеть вопрос через да здесь дом да сторона думать сделать страна жить чем мир об последний случай голова более делать что-то смотреть ребенок просто конечно сила российский конец перед несколько вид система всегда работать между три пять дверь город хорошо привет пока спасибо завтра сегодня вечером утром скоро позже минута школа урок книга кофе чай вода музыка фильм игра телефон сообщение фото видео друзья вместе давай класс круто отлично понял ладно окей встреча адрес время мама папа брат сестра лето зима погода солнце дождь ехать писать читать учить быстро медленно правильно ошибка клавиатура палец текст').split(' '),
+  uz: ("va bu u men sen biz siz ular bir ham bilan uchun emas bor yo'q edi deb kerak mumkin juda katta kichik yaxshi yangi kun yil vaqt odam ish uy suv non bola ona ota aka opa uka do'st shahar maktab kitob dars til so'z gap yo'l bozor do'kon pul ovqat choy olma gul daraxt tog' daryo osmon quyosh oy yer havo qor shamol issiq sovuq tez sekin ko'p oz hamma har nima kim qachon qayer qanday nega necha qaysi endi hozir bugun ertaga kecha keyin oldin doim hech faqat yana hali albatta balki chunki lekin ammo agar yoki keldi ketdi bordi ko'rdi aytdi qildi yozdi o'qidi bilaman boraman kelaman qilaman yozaman ishlayman biladi beradi oladi ism savol javob xona eshik deraza stol telefon barmoq qo'l ko'z bosh yurak hayot dunyo vatan xalq ilm bilim mehnat baxt oila mehmon sovg'a tushlik ertalab kechqurun hafta soat daqiqa rang oq qora qizil yashil ko'k sariq chiroyli aqlli tinch sog' baland past uzoq yaqin oson qiyin to'g'ri boshqa birinchi ikki uch to'rt besh olti yetti sakkiz o'n yuz ming salom rahmat xayr iltimos ha yo'q mashq tezlik xato harf qator ekran ota-ona ukam qizim o'g'il qiz yigit ayol erkak ustoz o'quvchi talaba shifokor haydovchi").split(' '),
 };
 const SENTENCES = {
   en: [
@@ -130,6 +139,23 @@ const SENTENCES = {
     'Пиши коротко, проверь один раз и смело нажимай отправить.',
     'Наша команда закончила проект раньше срока и заказала пиццу.',
     'Технологии меняются быстро, а клавиатура остаётся прежней.',
+  ],
+  uz: [
+    "Har kuni ozgina mashq qil, barmoqlaring yo'lni o'zi eslab qoladi.",
+    "Klaviaturaga emas, ekranga qara, qo'llaring tugmalarni o'zi topadi.",
+    "Yaxshi tezlik aniqlikdan keyin keladi, aksincha emas.",
+    "Har bir qatordan oldin barmoqlaringni asosiy qatorga qo'y.",
+    "Kichik qadamlar bir oydan keyin katta natija beradi.",
+    "Qisqa va aniq xabar kech yuborilgan uzun xabardan yaxshiroq.",
+    "U derazani ochdi, yomg'irga qaradi va achchiq choy damladi.",
+    "Soat oltida metro yonida uchrashamiz, keyin bog'da sayr qilamiz.",
+    "Ko'rmasdan yozish avval g'alati tuyuladi, lekin tez orada oson bo'ladi.",
+    "Har bir tugmaning o'z barmog'i, har bir barmoqning o'z joyi bor.",
+    "Tezlik ritmdan tug'iladi, shuning uchun bir xil sur'atni saqla.",
+    "Qisqa yoz, bir marta tekshir va ishonch bilan yubor.",
+    "Jamoamiz loyihani muddatidan oldin tugatdi va pitsa buyurtma qildi.",
+    "Texnologiyalar tez o'zgaradi, klaviatura esa o'zgarmasdan qoladi.",
+    "Toshkent, Samarqand va Buxoro qadimiy va go'zal shaharlardir.",
   ],
 };
 
@@ -195,6 +221,40 @@ const CHATS = {
       ['me', 'Thank you so much, I will come after work.'],
     ] },
   ],
+  uz: [
+    { id: 'friend', name: "Dilnoza", color: '#ff7a59', status: "onlayn", steps: [
+      ['them', "Salom! Bugun kechqurun bo'shmisan?"],
+      ['me', "Salom! Ha, oltidan keyin bo'shman."],
+      ['them', "Zo'r, kinoga boramizmi? Yangi film chiqibdi"],
+      ['me', "Albatta, men roziman. Soat nechada uchrashamiz?"],
+      ['them', "Yettida savdo markazi oldida 🙂"],
+      ['me', "Kelishdik, o'z vaqtida boraman. Ko'rishguncha!"],
+    ] },
+    { id: 'mom', name: "Oyim", color: '#e3567a', status: "yaqinda tarmoqda edi", steps: [
+      ['them', "Ishlaring qalay? Uydamisan?"],
+      ['me', "Ha, oyi, hammasi yaxshi, xavotir olmang."],
+      ['them', "Uyga kelayotganda non olib kel, iltimos"],
+      ['me', "Xo'p, olaman. Yana nima kerak?"],
+      ['them', "Sut va tuxum, qiyin bo'lmasa"],
+      ['me', "Albatta, bir soatda uyda bo'laman."],
+    ] },
+    { id: 'work', name: "Loyiha jamoasi", color: '#3a7bfd', status: "5 ishtirokchi", steps: [
+      ['them', "Hamkasblar, kim tushlikkacha maketni tekshira oladi?"],
+      ['me', "Men maketni ko'rib, soat birgacha izoh yozaman."],
+      ['them', "Rahmat! Mijoz uchun qisqa hisobot ham kerak"],
+      ['me', "Hisobotni bugun tayyorlab, umumiy chatga yuboraman."],
+      ['them', "Ajoyib, unda ertaga soat o'nda qo'ng'iroq"],
+      ['me', "Qabul qilindi, qo'ng'iroqni kalendarga qo'shdim."],
+    ] },
+    { id: 'shop', name: "Krossovka do'koni", color: '#1aa38a', status: "tez javob beradi", steps: [
+      ['them', "Assalomu alaykum! Qanday yordam bera olamiz?"],
+      ['me', "Salom, bu krossovkalar qirq ikkinchi o'lchamda bormi?"],
+      ['them', "Ha, oq va qora rangda bor"],
+      ['me', "Zo'r, iltimos, oqini kechgacha olib qo'ying."],
+      ['them', "Tayyor, soat to'qqizgacha kutamiz"],
+      ['me', "Katta rahmat, ishdan keyin kelaman."],
+    ] },
+  ],
 };
 
 /* ---------- Случайный режим чата: фразы по длине ---------- */
@@ -222,5 +282,10 @@ const CHAT_POOL = {
       'I checked the file and it looks great, just fix the second page please.',
       'Please buy some bread, milk and something sweet, I will be home in an hour.',
       'Thanks for your help! I would never finish the project on time without you.']),
+  },
+  uz: {
+    them: ["Salom! Ishlar qalay?", "Hozir qayerdasan?", "Nima qilyapsan?", "Manzilni yuborib yubor", "Soat nechada uchrashamiz?", "Yangi videoni ko'rdingmi?", "Uy vazifasiga yordam berasanmi?", "Kuning qanday o'tdi?", "Qo'ng'iroq qila olasanmi?", "Uyga qachon kelasan?", "Faylimni ko'rdingmi?", "Ertaga kinoga boramizmi?", "Do'kondan nima olay?", "Bo'shaganingda javob yoz", "Bir daqiqang bormi?", "Dam olish kunlari rejang qanday?"],
+    short: ["Xo'p, tushundim", "Ha, albatta!", "Hozir boraman", "Rahmat!", "Hozir yozaman", "Besh daqiqada", "Yaxshi, kelishdik", "Hammasi zo'r", "Hozir bandman", "Yo'ldaman", "Zo'r!", "Keyin qo'ng'iroq qilaman", "Kelishdik", "Hammasi joyida, rahmat", "Albatta yordam beraman"],
+    long: SENTENCES.uz.concat(["Salom! Bugun ulgurmayman, uchrashuvni ertaga kechqurunga ko'chiramiz.", "Faylni ko'rdim, hammasi zo'r, faqat ikkinchi sahifani to'g'irlab qo'y.", "Iltimos, non, sut va choyga biror narsa olib kel, bir soatda uydaman.", "Yordaming uchun rahmat! Sensiz loyihani vaqtida tugatolmasdim."]),
   },
 };

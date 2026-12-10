@@ -10,6 +10,11 @@ const KB_ROWS = [
 ];
 const KB_LABEL = { Backspace: '⌫', Tab: 'tab', Caps: 'caps', Enter: 'enter', ShiftL: 'shift', ShiftR: 'shift', Space: '' };
 const PHONE_LABEL = { Backspace: '⌫', ShiftL: '⇧', Enter: '↵', Num: '123', Space: 'пробел' };
+/* своя клавиатура телефона: долгое нажатие даёт вторую букву, второй слой — цифры и знаки */
+const PHONE_ALT = { 'е': 'ё', 'ь': 'ъ' };
+const SPACE_NAME = { ru: 'пробел', en: 'space', uz: 'probel' };
+const ABC_NAME = { ru: 'АБВ', en: 'ABC', uz: 'ABC' };
+const numRows = layout => ['1234567890', layout === 'ru' ? '@#№_&-+()/' : '@#$_&-+()/', '%*"\':;!?'];
 /* телефон (сенсорный экран и узкое окно) — показываем раскладку как у клавиатуры телефона */
 const isPhone = () => matchMedia('(max-width:860px) and (pointer:coarse)').matches;
 
@@ -19,7 +24,9 @@ class Keyboard {
     this.map = charMap(layout);
     this.tips = null; this.raf = 0;
     this.phone = opts.phone ?? isPhone();
-    root.classList.add('kb-wrap'); root.classList.toggle('phone', this.phone);
+    this.live = this.phone && opts.input !== false;   // телефон: на этой клавиатуре печатают
+    root.classList.add('kb-wrap'); root.classList.toggle('phone', this.phone); root.classList.toggle('live', this.live);
+    if (this.live) { this.buildLive(); Keyboard.all.add(this); return; }
     const rows = this.phone ? this.phoneRows() : KB_ROWS;
     root.innerHTML = `<div class="kb" role="img" aria-label="Подсказка: какую клавишу нажать">${rows.map(row =>
       `<div class="kb-row">${row.map(id => this.keyHtml(id)).join('')}</div>`).join('')}</div>
@@ -34,6 +41,120 @@ class Keyboard {
     this.ro = new ResizeObserver(() => { cancelAnimationFrame(this.raf); this.tips = null; this.drawHands(true); });
     this.ro.observe(this.kb);
     Keyboard.all.add(this);
+  }
+
+  /* ===== Своя клавиатура телефона: печатает сама, системная клавиатура не нужна ===== */
+  buildLive() {
+    const lay = this.layout, L = LAYOUTS[lay];
+    const k = (id, label, cls = '') => `<div class="key k-${id}${cls}" data-id="${id}" role="button" aria-label="${label}"><span>${label}</span></div>`;
+    const c = (ch, f = 8) => `<div class="key k-c f${f}" data-ch="${ch === '"' ? '&quot;' : ch}" role="button" aria-label="${ch === '"' ? '&quot;' : ch}"><span>${esc(ch)}</span>${PHONE_ALT[ch] ? `<small>${PHONE_ALT[ch]}</small>` : ''}</div>`;
+    const letters = [1, 2, 3].map(r => [...ROW_IDS[r]].map((id, i) => [[...L.norm[r]][i], id]).filter(([ch]) => /\p{L}/u.test(ch) && !'ъё'.includes(ch)));
+    if (lay === 'uz') letters[2].push(["'", "'"]);
+    const abc = letters.map((row, r) => row.map(([ch, id]) => c(ch, fingerOf(id))).join(''));
+    abc[2] = k('ShiftL', '⇧') + abc[2] + k('Backspace', '⌫');
+    abc.push(k('Num', '123') + c(',') + k('Space', SPACE_NAME[lay] || 'space') + c('.') + k('Enter', '↵'));
+    const nr = numRows(lay), num = nr.map(r => [...r].map(ch => c(ch)).join(''));
+    num[2] += k('Backspace', '⌫');
+    num.push(k('Abc', ABC_NAME[lay] || 'ABC') + c(',') + k('Space', SPACE_NAME[lay] || 'space') + c('.') + k('Enter', '↵'));
+    const layer = (name, rows) => `<div class="kb kb-layer l-${name}" role="group" aria-label="Клавиатура">${rows.map(r => `<div class="kb-row">${r}</div>`).join('')}</div>`;
+    this.root.innerHTML = layer('abc', abc) + layer('num', num);
+    this.layer = 'abc'; this.shift = false; this.lock = false; this.want = null; this.lastCh = null;
+    /* символ → клавиша, которую нужно нажать (на каком слое, с Shift, долгим нажатием) */
+    const P = this.pmap = {};
+    const add = (key, ch, info) => { if (!(ch in P)) P[ch] = { el: key, ...info }; };
+    ['abc', 'num'].forEach(ly => this.root.querySelectorAll(`.l-${ly} .key`).forEach(key => {
+      const ch = key.dataset.ch, id = key.dataset.id;
+      if (id === 'Space') add(key, ' ', { layer: ly });
+      if (id === 'Enter') add(key, '\n', { layer: ly });
+      if (!ch) return;
+      add(key, ch, { layer: ly });
+      if (ly === 'abc') {
+        if (ch.toUpperCase() !== ch) add(key, ch.toUpperCase(), { layer: ly, shift: true });
+        const a = PHONE_ALT[ch];
+        if (a) { add(key, a, { layer: ly, long: true }); add(key, a.toUpperCase(), { layer: ly, shift: true, long: true }); }
+      }
+    }));
+    this.keys = {};
+    this.root.querySelectorAll('.l-abc [data-id]').forEach(key => { this.keys[key.dataset.id] = key; });
+    this.numKeys = {};
+    this.root.querySelectorAll('.l-num [data-id]').forEach(key => { this.numKeys[key.dataset.id] = key; });
+    this.bindLive();
+    /* клавиатура стоит внизу экрана, страница получает отступ под неё */
+    this.ro = new ResizeObserver(() => { if (this.root.isConnected) document.documentElement.style.setProperty('--kbh', `${this.root.offsetHeight}px`); });
+    this.ro.observe(this.root);
+    Keyboard.liveKb = this;
+  }
+  bindLive() {
+    const R = this.root;
+    R.addEventListener('pointerdown', e => {
+      const key = e.target.closest('.key'); if (!key) return;
+      e.preventDefault();
+      if (this.press) this.release(true);
+      key.classList.add('down');
+      const id = key.dataset.id, ch = key.dataset.ch;
+      const p = this.press = { key, t: 0, done: false };
+      if (id === 'Backspace') {
+        this.emit({ type: 'back', n: 1 }); p.done = true;
+        const rep = () => { this.emit({ type: 'back', n: 1 }); p.t = setTimeout(rep, 70); };
+        p.t = setTimeout(rep, 450);
+      } else if (ch && PHONE_ALT[ch] && this.layer === 'abc') {
+        p.t = setTimeout(() => { p.done = true; key.classList.add('alt'); this.typeCh(PHONE_ALT[ch]); }, 380);
+      } else { this.tap(key); p.done = true; }
+    });
+    const up = () => this.release(false);
+    R.addEventListener('pointerup', up);
+    R.addEventListener('pointercancel', () => this.release(true));
+    R.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') up(); });
+    R.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  release(cancel) {
+    const p = this.press; if (!p) return;
+    this.press = null; clearTimeout(p.t);
+    const key = p.key;
+    setTimeout(() => key.classList.remove('down', 'alt'), 60);
+    if (!p.done && !cancel) this.tap(key);
+  }
+  tap(key) {
+    const id = key.dataset.id, ch = key.dataset.ch;
+    if (ch) return this.typeCh(ch);
+    if (id === 'Space') { this.typeCh(' '); if (this.layer === 'num') this.setLayer('abc'); return; }
+    if (id === 'Enter') return this.emit({ type: 'enter' });
+    if (id === 'Num') return this.setLayer('num');
+    if (id === 'Abc') return this.setLayer('abc');
+    if (id === 'ShiftL') {
+      const now = performance.now();
+      if (this.shift && !this.lock && now - (this.shiftAt || 0) < 350) this.lock = true;
+      else if (this.shift) { this.shift = false; this.lock = false; }
+      else this.shift = true;
+      this.shiftAt = now; this.syncShift(); this.target(this.lastCh);
+    }
+  }
+  typeCh(ch) {
+    if (this.layer === 'abc' && this.shift) {
+      ch = ch.toUpperCase();
+      if (!this.lock) { this.shift = false; this.syncShift(); }
+    }
+    this.emit({ type: 'char', ch });
+  }
+  emit(ev) {
+    if (typeof Sound !== 'undefined') Sound.init();
+    if (document.activeElement !== Input.el) Input.focus();
+    Input.emit(ev);
+  }
+  setLayer(l) { this.layer = l; this.root.classList.toggle('num', l === 'num'); this.target(this.lastCh); }
+  syncShift() { this.root.classList.toggle('shift', this.shift); this.root.classList.toggle('lock', this.lock); }
+  targetLive(ch) {
+    this.root.querySelectorAll('.next,.hold').forEach(e => e.classList.remove('next', 'hold'));
+    this.lastCh = ch;
+    const p = ch != null ? this.pmap[ch] : null;
+    if (p) {
+      if (p.layer !== this.layer) (this.layer === 'abc' ? this.keys.Num : this.numKeys.Abc).classList.add('next');
+      else {
+        p.el.classList.add('next'); if (p.long) p.el.classList.add('hold');
+        if (p.shift && !this.shift) this.keys.ShiftL.classList.add('next');
+      }
+    }
+    return ch != null ? this.map[ch] || null : null;
   }
   /* ряды телефонной клавиатуры: только буквы (ъ и ё — долгим нажатием на ь и е) */
   phoneRows() {
@@ -68,6 +189,7 @@ class Keyboard {
   }
   /* Подсветить клавишу (и Shift), которую нужно нажать для символа ch */
   target(ch) {
+    if (this.live) return this.targetLive(ch);
     this.active.forEach(id => this.keys[id] && this.keys[id].classList.remove('next'));
     this.active.clear(); this.activeFinger.clear();
     const m = ch != null ? this.map[ch] : null;
@@ -84,8 +206,10 @@ class Keyboard {
   }
   /* Короткая вспышка нажатой клавиши: зелёная/красная */
   flash(ch, ok) {
-    const m = this.map[ch]; if (!m) return;
-    const k = this.keys[m.id]; if (!k) return;
+    let k;
+    if (this.live) k = this.pmap[ch]?.el;
+    else { const m = this.map[ch]; k = m && this.keys[m.id]; }
+    if (!k) return;
     k.classList.remove('ok', 'bad'); void k.offsetWidth;
     k.classList.add(ok ? 'ok' : 'bad');
     clearTimeout(k._t); k._t = setTimeout(() => k.classList.remove('ok', 'bad'), 220);
@@ -100,6 +224,7 @@ class Keyboard {
     });
   }
   showHands(on) {
+    if (this.live) return;
     this.handsOn = on; this.root.classList.toggle('no-hands', !on);
     if (this.h3d) this.h3d.setVisible(on); else if (on && Keyboard.on3d) Keyboard.on3d(this);
     if (on) this.drawHands(true);
@@ -124,7 +249,7 @@ class Keyboard {
     });
   }
   drawHands(now) {
-    if (!this.handsOn || !this.root.isConnected) return;
+    if (this.live || !this.handsOn || !this.root.isConnected) return;
     if (this.h3d) { if (now) this.h3d.update(); else this.h3d.setActive([...this.active]); return; } // 3D-руки
     const goal = this.goal(); if (!goal[0]) return;
     if (!this.tips || now) this.tips = JSON.parse(JSON.stringify(goal));
@@ -203,7 +328,11 @@ class Keyboard {
       <stop offset="0" stop-color="#f6d2b4"/><stop offset=".55" stop-color="#e9b48e"/><stop offset="1" stop-color="#c98a64"/></linearGradient></defs>
       <g class="hand"><g class="h-line">${shapes}</g><g class="h-fill">${fills}</g><g class="h-det">${extra}</g></g>`;
   }
-  destroy() { this.dead = true; this.ro.disconnect(); cancelAnimationFrame(this.raf); this.h3d?.dispose(); Keyboard.all.delete(this); }
+  destroy() {
+    this.dead = true; this.ro.disconnect(); cancelAnimationFrame(this.raf); this.h3d?.dispose(); Keyboard.all.delete(this);
+    if (this.press) clearTimeout(this.press.t);
+    if (Keyboard.liveKb === this) { Keyboard.liveKb = null; document.documentElement.style.setProperty('--kbh', '0px'); }
+  }
 }
 Keyboard.all = new Set();   // живые клавиатуры — к ним подключаются 3D-руки (js/hands3d.js)
 /* 3D-руки (Three.js ~700 КБ) грузим только когда они действительно нужны:
@@ -215,5 +344,5 @@ Keyboard.on3d = () => {
     const go = () => (window.requestIdleCallback || setTimeout)(res, { timeout: 600 });
     if (document.readyState === 'complete') requestAnimationFrame(() => setTimeout(go, 0));
     else addEventListener('load', () => requestAnimationFrame(() => setTimeout(go, 0)), { once: true });
-  }).then(() => import(new URL('js/hands3d.js?v=25', document.baseURI).href)).catch(() => { Keyboard.load3d = null; });
+  }).then(() => import(new URL('js/hands3d.js?v=26', document.baseURI).href)).catch(() => { Keyboard.load3d = null; });
 };
