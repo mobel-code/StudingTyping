@@ -31,8 +31,8 @@ function renderTest() {
       <div class="group kb-tg"><button class="seg${S.keyboard ? ' on' : ''}" id="tKb">клавиатура</button><button class="seg${S.hands ? ' on' : ''}" id="tHands">руки</button></div>
     </div>
     <div class="test-top"><span class="counter" id="ctr">${TestCfg.mode === 'time' ? TestCfg.sec : '0/' + TestCfg.count}</span>
-      <span class="lang-note">${LAYOUTS[S.layout].name}<span class="tab-hint"> · <kbd>Tab</kbd> + <kbd>Enter</kbd> — заново</span></span>
-      <button class="restart" id="restart" aria-label="Новый тест" title="Новый тест">↻</button></div>
+      ${KbState.html()}
+      <button class="restart" id="restart" aria-label="Новый тест" title="Новый тест · Tab + Enter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M19.5 4v4.5H15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Заново</span><small class="tab-hint">Tab + Enter</small></button></div>
     <div class="words-box" id="box"><div class="words" id="words"></div><div class="focus-veil">Нажми сюда и начинай печатать</div></div>
     <div id="kb" class="test-kb" ${S.keyboard ? '' : 'hidden'}></div>
   </section>

@@ -37,7 +37,7 @@
 <meta name="twitter:image:alt" content="Экранная клавиатура SocialType с 3D-руками">
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://studying-typing.vercel.app/#website", "url": "https://studying-typing.vercel.app/", "name": "SocialType", "alternateName": "SocialType — тренажёр слепой печати", "description": "Бесплатный клавиатурный тренажёр: научись печатать вслепую на русской и английской раскладке. Уроки от новичка до профи, 3D-руки-подсказки, тест скорости WPM и практика в чате.", "inLanguage": "ru-RU", "publisher": {"@id": "https://studying-typing.vercel.app/#org"}}, {"@type": "Organization", "@id": "https://studying-typing.vercel.app/#org", "name": "SocialType", "url": "https://studying-typing.vercel.app/", "logo": {"@type": "ImageObject", "url": "https://studying-typing.vercel.app/img/icon-512.png", "width": 512, "height": 512}}, {"@type": "WebApplication", "@id": "https://studying-typing.vercel.app/#app", "name": "SocialType", "url": "https://studying-typing.vercel.app/", "description": "Бесплатный клавиатурный тренажёр: научись печатать вслепую на русской и английской раскладке. Уроки от новичка до профи, 3D-руки-подсказки, тест скорости WPM и практика в чате.", "applicationCategory": "EducationalApplication", "applicationSubCategory": "Клавиатурный тренажёр", "operatingSystem": "Любая (работает в браузере)", "browserRequirements": "Требуется JavaScript", "inLanguage": ["ru", "en"], "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "RUB"}, "image": "https://studying-typing.vercel.app/img/og-image.jpg", "screenshot": "https://studying-typing.vercel.app/img/og-image.jpg", "featureList": ["Уроки слепой печати от первой клавиши до профи", "Подсказка: 3D-руки показывают, каким пальцем нажимать", "Тест скорости печати (WPM, точность, график)", "Практика печати в формате чата", "Русская (ЙЦУКЕН) и английская (QWERTY) раскладки", "Работает на компьютере и телефоне, устанавливается как приложение"], "publisher": {"@id": "https://studying-typing.vercel.app/#org"}}]}</script>
 <link rel="preload" href="fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=29">
 </head>
 <body>
 <header class="top">
@@ -59,15 +59,6 @@
     <a data-nav="chat" href="#chat">Чат-практика</a>
     <a data-nav="stats" href="#stats">Прогресс</a>
   </nav>
-  <button class="snd" id="thm" aria-label="Тема">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/><g class="sun" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
-  </button>
-  <a class="snd" id="gear" href="#settings" aria-label="Настройки" data-nav="settings">
-    <svg viewBox="0 0 24 24" class="gear-ic" aria-hidden="true"><path d="M9.75 4.74 L10.31 2.14 L13.69 2.14 L14.25 4.74 L15.55 5.28 L17.77 3.83 L20.17 6.23 L18.72 8.45 L19.26 9.75 L21.86 10.31 L21.86 13.69 L19.26 14.25 L18.72 15.55 L20.17 17.77 L17.77 20.17 L15.55 18.72 L14.25 19.26 L13.69 21.86 L10.31 21.86 L9.75 19.26 L8.45 18.72 L6.23 20.17 L3.83 17.77 L5.28 15.55 L4.74 14.25 L2.14 13.69 L2.14 10.31 L4.74 9.75 L5.28 8.45 L3.83 6.23 L6.23 3.83 L8.45 5.28Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-  </a>
-  <button class="snd" id="snd" aria-label="Звук печати" title="Звук печати">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-  </button>
   <div class="lang-dd" id="langDd">
     <button class="lang-btn" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="Язык печати"><span id="langLbl">RU</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="lang-menu" id="langMenu" role="menu" aria-label="Язык печати">
@@ -76,6 +67,15 @@
       <button role="menuitemradio" data-l="uz"><b>UZ</b><span>Oʻzbekcha</span></button>
     </div>
   </div>
+  <button class="snd" id="thm" aria-label="Тема">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/><g class="sun" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg>
+  </button>
+  <button class="snd" id="snd" aria-label="Звук печати" title="Звук печати">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <a class="snd" id="gear" href="#settings" aria-label="Настройки" data-nav="settings">
+    <svg viewBox="0 0 24 24" class="gear-ic" aria-hidden="true"><path d="M9.75 4.74 L10.31 2.14 L13.69 2.14 L14.25 4.74 L15.55 5.28 L17.77 3.83 L20.17 6.23 L18.72 8.45 L19.26 9.75 L21.86 10.31 L21.86 13.69 L19.26 14.25 L18.72 15.55 L20.17 17.77 L17.77 20.17 L15.55 18.72 L14.25 19.26 L13.69 21.86 L10.31 21.86 L9.75 19.26 L8.45 18.72 L6.23 20.17 L3.83 17.77 L5.28 15.55 L4.74 14.25 L2.14 13.69 L2.14 10.31 L4.74 9.75 L5.28 8.45 L3.83 6.23 L6.23 3.83 L8.45 5.28Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+  </a>
 </header>
 
 <main id="view"></main>
@@ -95,11 +95,11 @@
 <textarea id="cap" aria-label="Поле для печати" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
 
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
-<script src="js/data.js?v=28"></script>
-<script src="js/engine.js?v=28"></script>
-<script src="js/keyboard.js?v=28"></script>
-<script src="js/test.js?v=28"></script>
-<script src="js/chat.js?v=28"></script>
-<script src="js/app.js?v=28"></script>
+<script src="js/data.js?v=29"></script>
+<script src="js/engine.js?v=29"></script>
+<script src="js/keyboard.js?v=29"></script>
+<script src="js/test.js?v=29"></script>
+<script src="js/chat.js?v=29"></script>
+<script src="js/app.js?v=29"></script>
 </body>
 </html>

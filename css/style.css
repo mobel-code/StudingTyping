@@ -200,7 +200,7 @@ body[data-view=test] .test{padding-top:clamp(14px,2.4dvh,28px);padding-bottom:12
 .seg{border:0;background:none;color:var(--muted);font:500 15px Onest,sans-serif;padding:0 14px;min-height:40px;border-radius:9px;cursor:pointer}
 .seg.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:700}
 .test-top{display:flex;align-items:center;gap:14px;margin-bottom:4px}
-.test-top .lang-note{margin-left:auto}
+
 .counter{font:500 30px var(--mono);color:var(--brand)}
 .lang-note{color:var(--muted);font-size:14px}
 .words-box{position:relative;height:calc(3 * 1.7em);overflow:hidden;font:400 clamp(22px,min(3.1vw,4.2dvh),36px)/1.7 var(--mono);cursor:text}
@@ -219,7 +219,7 @@ body[data-view=test] .test{padding-top:clamp(14px,2.4dvh,28px);padding-bottom:12
 body.typing .caret{animation:none}
 body.typing .test-opts,body.typing .top,body.typing .tabbar{opacity:.15;transition:opacity .3s}
 .test-foot{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:22px}
-.restart{width:44px;height:44px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);font-size:20px;cursor:pointer;flex:none}
+/* кнопка «Заново» — см. блок «Индикатор клавиатуры» в конце */
 .fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .fig.small{min-height:180px;margin:8px 0 16px}
 .fig text{font:12px Onest,sans-serif;fill:var(--muted)}
@@ -433,7 +433,7 @@ a.snd{text-decoration:none}
 .snd-opt span{margin-left:auto;color:var(--muted);font-size:11px}
 .snd-opt.on{border-color:var(--brand)}.snd-opt.on span{color:var(--brand)}
 .snd-opt:hover{border-color:color-mix(in srgb,var(--brand) 40%,transparent)}
-@media(max-width:860px){#thm{margin-left:auto}#gear{display:none}.snd{margin-left:0}}
+@media(max-width:860px){.lang-dd{margin-left:auto}#gear{display:none}.snd{margin-left:0}}
 
 /* звук выключен — каталог звуков заблокирован */
 .snd-lock.off .lockable{opacity:.38;filter:grayscale(1);pointer-events:none;user-select:none}
@@ -631,3 +631,31 @@ html.own-kb body.chat-full .chat-app{height:calc(var(--vvh,100dvh) - var(--hdr,6
 .acc-user .acc-sync.ok{color:var(--ok)}.acc-user .acc-sync.error{color:var(--bad)}
 .acc-err{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);font-size:14px}
 @media(max-width:600px){.acc-btns .btn{flex:1 1 100%;justify-content:center}}
+
+/* ---------- Индикатор клавиатуры (язык + Caps Lock) и кнопка «Заново» ---------- */
+.kbs{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.kbs-chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 9px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font:600 13px Onest,sans-serif;white-space:nowrap;transition:background .2s,color .2s,border-color .2s}
+.kbs-chip svg{width:18px;height:18px;flex:none}
+.kbs-lang b{font:700 13px var(--mono);letter-spacing:.04em;color:var(--ink)}
+.kbs-lang.ok{color:var(--ok)}
+.kbs-lang.ok b{color:var(--ok)}
+.kbs-lang.bad{background:color-mix(in srgb,var(--bad) 12%,var(--panel));border-color:color-mix(in srgb,var(--bad) 45%,transparent);color:var(--bad);animation:kbsShake .4s}
+.kbs-lang.bad b{color:var(--bad)}
+.kbs-lang em{font-style:normal;font-weight:600;opacity:.9}
+.kbs-caps{opacity:.55}
+.kbs-caps.on{opacity:1;color:#b26b00;background:color-mix(in srgb,#ffb020 22%,var(--panel));border-color:color-mix(in srgb,#ffb020 60%,transparent)}
+:root[data-theme=dark] .kbs-caps.on{color:#ffc554}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .kbs-caps.on{color:#ffc554}}
+@keyframes kbsShake{20%,60%{transform:translateX(-3px)}40%,80%{transform:translateX(3px)}}
+
+.restart{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 14px Onest,sans-serif;cursor:pointer;flex:none;touch-action:manipulation;transition:background .15s,border-color .15s}
+.restart svg{width:18px;height:18px;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.restart:hover{border-color:color-mix(in srgb,var(--brand) 50%,var(--line))}
+.restart:hover svg{transform:rotate(-200deg)}
+.restart small{font:500 11px var(--mono);color:var(--muted);padding:3px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line)}
+.test-top{gap:10px}
+.lesson-bar .kbs{margin-left:0}
+@media(max-width:860px){.kbs-chip{height:30px;padding:0 9px 0 7px;font-size:12px}.kbs-caps span{display:none}.restart{height:36px;padding:0 12px 0 9px}}
+/* на телефоне печатаем на своей клавиатуре — язык и Caps Lock там видны на клавишах */
+html.own-kb .kbs{display:none}
+html.own-kb .restart{margin-left:auto}

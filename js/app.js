@@ -61,6 +61,35 @@ Input.onChar = ch => {
   t.classList.add('show'); clearTimeout(layToastT); layToastT = setTimeout(() => t.classList.remove('show'), 2600);
 };
 
+/* Индикатор над текстом: на каком языке сейчас клавиатура компьютера и включён ли Caps Lock.
+   Язык узнаём по первой же нажатой букве (кириллица или латиница), Caps Lock — из события клавиши. */
+const KB_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h.5M8 14h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const CAPS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4.5 12H9v4h6v-4h4.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 19.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const KB_SHORT = { ru: 'РУС', en: 'ENG', uz: 'UZ' };
+const KbState = {
+  script: '', caps: false,
+  html() { return `<div class="kbs">${this.inner()}</div>`; },
+  inner() {
+    const want = S.layout;
+    const have = this.script === 'cyr' ? 'ru' : this.script === 'lat' ? (want === 'ru' ? 'en' : want) : want;
+    const bad = (have === 'ru') !== (want === 'ru');
+    const state = !this.script ? '' : bad ? ' bad' : ' ok';
+    return `<span class="kbs-chip kbs-lang${state}" title="${bad ? 'Переключи раскладку компьютера' : 'Язык клавиатуры'}: ${LAYOUTS[want].name}">${KB_ICON}<b>${KB_SHORT[have]}</b>${bad ? `<em>нужен ${KB_SHORT[want]}</em>` : ''}</span>`
+      + `<span class="kbs-chip kbs-caps${this.caps ? ' on' : ''}" title="Caps Lock ${this.caps ? 'включён' : 'выключен'}">${CAPS_ICON}<span>Caps Lock</span></span>`;
+  },
+  update() { const h = this.inner(); document.querySelectorAll('.kbs').forEach(el => { if (el.innerHTML !== h) el.innerHTML = h; }); },
+  read(e) {
+    let changed = false;
+    if (e.getModifierState) { const c = e.getModifierState('CapsLock'); if (c !== this.caps) { this.caps = c; changed = true; } }
+    if (e.type === 'keydown' && e.key && e.key.length === 1) {
+      const s = /[а-яё]/i.test(e.key) ? 'cyr' : /[a-z]/i.test(e.key) ? 'lat' : '';
+      if (s && s !== this.script) { this.script = s; changed = true; }
+    }
+    if (changed) this.update();
+  },
+};
+['keydown', 'keyup', 'pointerdown'].forEach(t => window.addEventListener(t, e => KbState.read(e), true));
+
 /* Телефон: печатаем на своей клавиатуре приложения — системная не открывается */
 const OWN_KB = isPhone();
 if (OWN_KB) { document.documentElement.classList.add('own-kb'); document.getElementById('cap')?.setAttribute('inputmode', 'none'); }
@@ -241,6 +270,7 @@ function renderLesson(id) {
       <div class="lesson-name"><small>${lvl.name} · ${lvl.ru}</small><b>${esc(data.title)}</b></div>
       <div class="screens" id="dots">${data.screens.map(() => '<i></i>').join('')}</div>
       <div class="live"><span><b id="lw">0</b> WPM</span><span><b id="la">100</b>%</span></div>
+      ${KbState.html()}
       <div class="toggles">
         <button class="chip" id="tHands" aria-pressed="${S.hands}">Руки</button>
         <button class="chip" id="tKb" aria-pressed="${S.keyboard}">Клавиатура</button>
@@ -544,7 +574,7 @@ const Cloud = {
   mod: null, p: null,
   inApp: !!window.Capacitor,   // в APK вход через Google делается нативно — появится отдельным обновлением
   load() {
-    if (!this.p) this.p = import(new URL('js/cloud.js?v=28', document.baseURI).href)
+    if (!this.p) this.p = import(new URL('js/cloud.js?v=29', document.baseURI).href)
       .then(m => { this.mod = m; m.start(this); return m; })
       .catch(e => { this.p = null; this.set({ ready: true, sync: 'error', error: 'offline' }); throw e; });
     return this.p;
