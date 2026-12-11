@@ -344,5 +344,5 @@ Keyboard.on3d = () => {
     const go = () => (window.requestIdleCallback || setTimeout)(res, { timeout: 600 });
     if (document.readyState === 'complete') requestAnimationFrame(() => setTimeout(go, 0));
     else addEventListener('load', () => requestAnimationFrame(() => setTimeout(go, 0)), { once: true });
-  }).then(() => import(new URL('js/hands3d.js?v=30', document.baseURI).href)).catch(() => { Keyboard.load3d = null; });
+  }).then(() => import(new URL('js/hands3d.js?v=31', document.baseURI).href)).catch(() => { Keyboard.load3d = null; });
 };

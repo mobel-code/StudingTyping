@@ -82,22 +82,40 @@ const KbState = {
   read(e) {
     let changed = false;
     if (e.getModifierState) { const c = e.getModifierState('CapsLock'); if (c !== this.caps) { this.caps = c; changed = true; } }
-    if (e.type === 'keydown' && e.key && e.key.length === 1) changed = this.setScript(e.key) || changed;
+    if (e.type === 'keydown' && e.key && e.key.length === 1) {
+      const s = scriptOf(e.key);
+      if (s) { changed = this.setScript(s) || changed; this.check(e.code, s); }   // нажатая буква — главный источник правды
+    }
     if (changed) this.update();
     if (e.type === 'keyup' || e.type === 'pointerdown') this.probe();   // раскладку могли переключить сочетанием клавиш
   },
-  setScript(ch) {
-    const s = /[а-яё]/i.test(ch) ? 'cyr' : /[a-z]/i.test(ch) ? 'lat' : '';
+  setScript(s) {
     if (!s || s === this.script) return false;
     this.script = s; return true;
   },
-  /* спросить у браузера текущую раскладку (Chrome, Edge, Opera) */
-  async probe() {
+  /* Подсказка браузера о раскладке (Chrome, Edge, Opera). На некоторых Mac она врёт — всегда «латиница».
+     Поэтому сверяем её с реально нажатой буквой: разошлись хоть раз — больше ей на этом компьютере не верим. */
+  mapOk: (() => { try { return localStorage.getItem('socialtype-kbmap') !== 'bad'; } catch (e) { return true; } })(),
+  seen: '',
+  async layoutMap() {
     const kb = navigator.keyboard;
-    if (!kb?.getLayoutMap || document.hidden || !document.querySelector('.kbs')) return;
-    try { const q = (await kb.getLayoutMap()).get('KeyQ'); if (q && this.setScript(q)) this.update(); } catch (e) { /* окно не в фокусе */ }
+    if (!this.mapOk || !kb?.getLayoutMap || document.hidden) return null;
+    try { return await kb.getLayoutMap(); } catch (e) { return null; }   // окно не в фокусе
+  },
+  async check(code, s) {
+    const m = await this.layoutMap(), k = m && code && m.get(code);
+    const ms = k && scriptOf(k);
+    if (ms && ms !== s) { this.mapOk = false; try { localStorage.setItem('socialtype-kbmap', 'bad'); } catch (e) { /* ignore */ } }
+  },
+  async probe() {
+    if (!document.querySelector('.kbs')) return;
+    const m = await this.layoutMap(), s = m && scriptOf(m.get('KeyQ') || '');
+    if (!s || !this.mapOk || s === this.seen) return;   // меняем плашку, только когда ответ браузера изменился
+    this.seen = s;
+    if (this.setScript(s)) this.update();
   },
 };
+const scriptOf = ch => /[а-яё]/i.test(ch) ? 'cyr' : /[a-z]/i.test(ch) ? 'lat' : '';
 ['keydown', 'keyup', 'pointerdown'].forEach(t => window.addEventListener(t, e => KbState.read(e), true));
 ['focus', 'visibilitychange'].forEach(t => window.addEventListener(t, () => KbState.probe()));
 setInterval(() => KbState.probe(), 500);
@@ -586,7 +604,7 @@ const Cloud = {
   mod: null, p: null,
   inApp: !!window.Capacitor,   // в APK вход через Google делается нативно — появится отдельным обновлением
   load() {
-    if (!this.p) this.p = import(new URL('js/cloud.js?v=30', document.baseURI).href)
+    if (!this.p) this.p = import(new URL('js/cloud.js?v=31', document.baseURI).href)
       .then(m => { this.mod = m; m.start(this); return m; })
       .catch(e => { this.p = null; this.set({ ready: true, sync: 'error', error: 'offline' }); throw e; });
     return this.p;
