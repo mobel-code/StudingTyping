@@ -19,6 +19,19 @@ const app = initializeApp(CONFIG);
 const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
 const db = getFirestore(app);
 
+/* На компьютере Firebase загружает служебный скрипт Google (apis.google.com) только в момент нажатия «Войти».
+   При медленном интернете это 10–20 секунд, а браузер разрешает открыть окно лишь сразу после нажатия —
+   и окно входа не появляется. Поэтому готовим всё заранее, пока открыты настройки. */
+let warm = null;
+export function prepareSignIn() {
+  if (!warm) {
+    const init = Promise.resolve(auth._popupRedirectResolver && auth._popupRedirectResolver._initialize(auth));
+    const limit = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 40000));
+    warm = Promise.race([init, limit]).then(() => true, () => { warm = null; return false; });
+  }
+  return warm;
+}
+
 /* прогресс сливаем (ничего не теряется), настройки берём с устройства, где их меняли позже */
 const PROGRESS = ['lessons', 'history', 'keys', 'xp', 'streak', 'best', 'chatBest'];
 const dayNum = d => { const [y, m, dd] = String(d || '').split('-').map(Number); return y ? y * 400 + m * 32 + dd : 0; };

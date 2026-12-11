@@ -659,3 +659,7 @@ html.own-kb body.chat-full .chat-app{height:calc(var(--vvh,100dvh) - var(--hdr,6
 /* на телефоне печатаем на своей клавиатуре — язык и Caps Lock там видны на клавишах */
 html.own-kb .kbs{display:none}
 html.own-kb .restart{margin-left:auto}
+/* кнопка входа, пока готовим окно Google */
+.acc-g[aria-busy=true]{opacity:1;cursor:progress}
+.acc-g[aria-busy=true] svg{animation:accSpin 1.1s linear infinite}
+@keyframes accSpin{to{transform:rotate(360deg)}}

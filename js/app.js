@@ -604,8 +604,8 @@ const Cloud = {
   mod: null, p: null,
   inApp: !!window.Capacitor,   // в APK вход через Google делается нативно — появится отдельным обновлением
   load() {
-    if (!this.p) this.p = import(new URL('js/cloud.js?v=31', document.baseURI).href)
-      .then(m => { this.mod = m; m.start(this); return m; })
+    if (!this.p) this.p = import(new URL('js/cloud.js?v=32', document.baseURI).href)
+      .then(m => { this.mod = m; m.start(this); this.warm(); return m; })
       .catch(e => { this.p = null; this.set({ ready: true, sync: 'error', error: 'offline' }); throw e; });
     return this.p;
   },
@@ -621,7 +621,14 @@ const Cloud = {
   },
   queue() { if (this.mod && this.state.user) this.mod.queue(); },
   flush() { if (this.mod && this.state.user) this.mod.flush(); },
+  /* заранее загрузить всё для окна входа Google — тогда оно откроется сразу после нажатия */
+  warm() {
+    if (this.inApp || !this.mod || this.state.user || this.state.popup === 'wait' || this.state.popup === 'ok') return;
+    this.set({ popup: 'wait' });
+    this.mod.prepareSignIn().then(ok => this.set(ok ? { popup: 'ok' } : { popup: 'fail', error: 'warmfail' }));
+  },
   async signIn() {
+    if (this.state.popup === 'fail') { this.set({ popup: '', error: '' }); this.warm(); return; }
     this.set({ error: '' });
     try { await (await this.load()).signInGoogle(); } catch (e) {
       const c = e && e.code || '';
@@ -636,7 +643,7 @@ const saveLocal = Store.save.bind(Store);
 Store.save = () => { Store.data.updatedAt = Date.now(); saveLocal(); Cloud.queue(); };
 addEventListener('pagehide', () => Cloud.flush());
 
-const ERR_TEXT = { popup: 'Браузер заблокировал окно входа — разреши всплывающие окна для сайта.', offline: 'Нет связи с сервером. Проверь интернет и попробуй ещё раз.',
+const ERR_TEXT = { warmfail: 'Не удалось связаться с Google — интернет слишком медленный. Нажми «Войти через Google» ещё раз.', popup: 'Браузер заблокировал окно входа — разреши всплывающие окна для сайта.', offline: 'Нет связи с сервером. Проверь интернет и попробуй ещё раз.',
   'auth/unauthorized-domain': 'Этот адрес сайта не добавлен в Firebase (Authorized domains).', 'auth/operation-not-allowed': 'Вход через Google не включён в Firebase.', 'auth/configuration-not-found': 'Вход ещё не настроен в Firebase (Authentication → Get started → Google).',
   'permission-denied': 'Сервер не дал сохранить прогресс — проверь правила Firestore.' };
 function drawAccount() {
@@ -653,13 +660,14 @@ function drawAccount() {
     $('#accOut').onclick = () => Cloud.signOut();
     return;
   }
-  const busy = !st.ready && Cloud.p;
+  const busy = (!st.ready && Cloud.p) || st.popup === 'wait';
+  const label = st.popup === 'wait' ? 'Подключаемся к Google…' : 'Войти через Google';
   box.innerHTML = `<p class="muted acc-note">Войди, чтобы уроки, рекорды и настройки сохранялись в аккаунте и были одинаковыми на телефоне и компьютере. Без входа всё работает как раньше.</p>
     <div class="acc-btns">
-      <button class="btn acc-g" id="accG"${Cloud.inApp || busy ? ' disabled' : ''}>${G}<span>Войти через Google</span></button>
+      <button class="btn acc-g" id="accG"${Cloud.inApp || busy ? ' disabled' : ''}${st.popup === 'wait' ? ' aria-busy="true"' : ''}>${G}<span>${label}</span></button>
       <button class="btn acc-tg" disabled title="Скоро">${TG}<span>Telegram — скоро</span></button>
     </div>
-    ${Cloud.inApp ? '<p class="muted acc-note">В приложении для Android вход появится в следующем обновлении. Пока можно войти на сайте.</p>' : ''}${err}`;
+    ${Cloud.inApp ? '<p class="muted acc-note">В приложении для Android вход появится в следующем обновлении. Пока можно войти на сайте.</p>' : ''}${st.popup === 'wait' ? '<p class="muted acc-note">Интернет медленный — готовим окно входа, это может занять до полминуты.</p>' : ''}${err}`;
   const g = $('#accG'); if (g) g.onclick = () => Cloud.signIn();
 }
 
