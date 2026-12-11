@@ -62,13 +62,14 @@ Input.onChar = ch => {
 };
 
 /* Индикатор над текстом: на каком языке сейчас клавиатура компьютера и включён ли Caps Lock.
-   Язык узнаём по первой же нажатой букве (кириллица или латиница), Caps Lock — из события клавиши. */
+   Язык: в Chrome/Edge спрашиваем у браузера, какая буква сейчас на клавише Q (видно сразу, до печати);
+   в остальных браузерах — по первой нажатой букве. Caps Lock — из событий клавиш и мыши. */
 const KB_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h.5M8 14h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const CAPS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4.5 12H9v4h6v-4h4.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 19.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const KB_SHORT = { ru: 'РУС', en: 'ENG', uz: 'UZ' };
 const KbState = {
   script: '', caps: false,
-  html() { return `<div class="kbs">${this.inner()}</div>`; },
+  html() { setTimeout(() => this.probe()); return `<div class="kbs">${this.inner()}</div>`; },
   inner() {
     const want = S.layout;
     const have = this.script === 'cyr' ? 'ru' : this.script === 'lat' ? (want === 'ru' ? 'en' : want) : want;
@@ -81,14 +82,25 @@ const KbState = {
   read(e) {
     let changed = false;
     if (e.getModifierState) { const c = e.getModifierState('CapsLock'); if (c !== this.caps) { this.caps = c; changed = true; } }
-    if (e.type === 'keydown' && e.key && e.key.length === 1) {
-      const s = /[а-яё]/i.test(e.key) ? 'cyr' : /[a-z]/i.test(e.key) ? 'lat' : '';
-      if (s && s !== this.script) { this.script = s; changed = true; }
-    }
+    if (e.type === 'keydown' && e.key && e.key.length === 1) changed = this.setScript(e.key) || changed;
     if (changed) this.update();
+    if (e.type === 'keyup' || e.type === 'pointerdown') this.probe();   // раскладку могли переключить сочетанием клавиш
+  },
+  setScript(ch) {
+    const s = /[а-яё]/i.test(ch) ? 'cyr' : /[a-z]/i.test(ch) ? 'lat' : '';
+    if (!s || s === this.script) return false;
+    this.script = s; return true;
+  },
+  /* спросить у браузера текущую раскладку (Chrome, Edge, Opera) */
+  async probe() {
+    const kb = navigator.keyboard;
+    if (!kb?.getLayoutMap || document.hidden || !document.querySelector('.kbs')) return;
+    try { const q = (await kb.getLayoutMap()).get('KeyQ'); if (q && this.setScript(q)) this.update(); } catch (e) { /* окно не в фокусе */ }
   },
 };
 ['keydown', 'keyup', 'pointerdown'].forEach(t => window.addEventListener(t, e => KbState.read(e), true));
+['focus', 'visibilitychange'].forEach(t => window.addEventListener(t, () => KbState.probe()));
+setInterval(() => KbState.probe(), 500);
 
 /* Телефон: печатаем на своей клавиатуре приложения — системная не открывается */
 const OWN_KB = isPhone();
@@ -574,7 +586,7 @@ const Cloud = {
   mod: null, p: null,
   inApp: !!window.Capacitor,   // в APK вход через Google делается нативно — появится отдельным обновлением
   load() {
-    if (!this.p) this.p = import(new URL('js/cloud.js?v=29', document.baseURI).href)
+    if (!this.p) this.p = import(new URL('js/cloud.js?v=30', document.baseURI).href)
       .then(m => { this.mod = m; m.start(this); return m; })
       .catch(e => { this.p = null; this.set({ ready: true, sync: 'error', error: 'offline' }); throw e; });
     return this.p;
