@@ -544,7 +544,7 @@ const Cloud = {
   mod: null, p: null,
   inApp: !!window.Capacitor,   // в APK вход через Google делается нативно — появится отдельным обновлением
   load() {
-    if (!this.p) this.p = import(new URL('js/cloud.js?v=27', document.baseURI).href)
+    if (!this.p) this.p = import(new URL('js/cloud.js?v=28', document.baseURI).href)
       .then(m => { this.mod = m; m.start(this); return m; })
       .catch(e => { this.p = null; this.set({ ready: true, sync: 'error', error: 'offline' }); throw e; });
     return this.p;

@@ -7,12 +7,12 @@ import { getFirestore, doc, getDoc, setDoc } from '../vendor/firebase/firebase-f
 
 /* настройки веб-приложения Firebase — не секрет, доступ к данным ограничивают правила Firestore */
 const CONFIG = {
-  apiKey: 'AIzaSyDTwXsTA7nHkLtr8CDfYU_8jDWnCY28SjE',
-  authDomain: 'typing-studying.firebaseapp.com',
-  projectId: 'typing-studying',
-  storageBucket: 'typing-studying.firebasestorage.app',
-  messagingSenderId: '712898776474',
-  appId: '1:712898776474:web:cc59e4f847ab19f1f83e23',
+  apiKey: 'AIzaSyCWnCSjn0P6_ZhotCT3zi7leSk2XpUv25g',
+  authDomain: 'socialtype-77c54.firebaseapp.com',
+  projectId: 'socialtype-77c54',
+  storageBucket: 'socialtype-77c54.firebasestorage.app',
+  messagingSenderId: '937125597064',
+  appId: '1:937125597064:web:7f9642ec991f9f18edf43d',
 };
 
 const app = initializeApp(CONFIG);
