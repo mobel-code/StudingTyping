@@ -562,7 +562,7 @@ function renderSettings() {
       <div class="set-row"><div><b>${Cloud.state.user ? 'Прогресс хранится в аккаунте и в этом браузере' : 'Прогресс хранится в этом браузере'}</b><small>Уроки, рекорды, история</small></div><button class="btn ghost" id="reset">Сбросить прогресс</button></div>
     </div>
   </section>`;
-  drawAccount(); if (!Cloud.inApp) Cloud.load().catch(() => {});
+  drawAccount(); Cloud.load().catch(() => {});
   view().querySelectorAll('[data-set]').forEach(b => b.onclick = () => {
     const k = b.dataset.set, v = b.dataset.v;
     S[k] = v === 'true' ? true : v === 'false' ? false : v;
@@ -602,9 +602,9 @@ const CLOUD_FLAG = 'socialtype-cloud';
 const Cloud = {
   state: { ready: false, user: null, sync: '', syncedAt: 0, error: '' },
   mod: null, p: null,
-  inApp: !!window.Capacitor,   // в APK вход через Google делается нативно — появится отдельным обновлением
+  inApp: !!window.Capacitor,   // в APK вход через Google делает сам Android (плагин SocialLogin)
   load() {
-    if (!this.p) this.p = import(new URL('js/cloud.js?v=32', document.baseURI).href)
+    if (!this.p) this.p = import(new URL('js/cloud.js?v=33', document.baseURI).href)
       .then(m => { this.mod = m; m.start(this); this.warm(); return m; })
       .catch(e => { this.p = null; this.set({ ready: true, sync: 'error', error: 'offline' }); throw e; });
     return this.p;
@@ -630,20 +630,42 @@ const Cloud = {
   async signIn() {
     if (this.state.popup === 'fail') { this.set({ popup: '', error: '' }); this.warm(); return; }
     this.set({ error: '' });
+    if (this.inApp) return this.signInApp();
     try { await (await this.load()).signInGoogle(); } catch (e) {
       const c = e && e.code || '';
       if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return this.set({});
       this.set({ error: c === 'auth/popup-blocked' ? 'popup' : c === 'auth/network-request-failed' ? 'offline' : c || 'fail' });
     }
   },
-  async signOut() { await (await this.load()).logout(); },
+  /* Android: системное окно выбора Google-аккаунта → ключ (idToken) → вход в Firebase */
+  async signInApp() {
+    const SL = this.sl || (this.sl = window.Capacitor.registerPlugin('SocialLogin'));
+    this.set({ popup: 'wait' });
+    try {
+      const m = await this.load();
+      if (!this.slReady) { await SL.initialize({ google: { webClientId: m.GOOGLE_WEB_CLIENT_ID, skipAuthOnlyAuthorizationAfterSignIn: true } }); this.slReady = true; }
+      const r = await SL.login({ provider: 'google', options: {} });
+      const tok = r && r.result && r.result.idToken;
+      if (!tok) throw Object.assign(new Error('no idToken'), { code: 'app/no-token' });
+      await m.signInWithGoogleToken(tok);
+      this.set({ popup: '' });
+    } catch (e) {
+      const msg = String(e && (e.code || e.message) || e);
+      if (/cancel/i.test(msg)) return this.set({ popup: '' });
+      this.set({ popup: '', error: /network/i.test(msg) ? 'offline' : /No credentials|no credential/i.test(msg) ? 'app/no-account' : 'app:' + msg.slice(0, 120) });
+    }
+  },
+  async signOut() {
+    if (this.inApp) { try { await (this.sl || (this.sl = window.Capacitor.registerPlugin('SocialLogin'))).logout({ provider: 'google' }); } catch (e) { /* ignore */ } }
+    await (await this.load()).logout();
+  },
 };
 /* каждое сохранение прогресса — ещё и в аккаунт (с задержкой, пачкой) */
 const saveLocal = Store.save.bind(Store);
 Store.save = () => { Store.data.updatedAt = Date.now(); saveLocal(); Cloud.queue(); };
 addEventListener('pagehide', () => Cloud.flush());
 
-const ERR_TEXT = { warmfail: 'Не удалось связаться с Google — интернет слишком медленный. Нажми «Войти через Google» ещё раз.', popup: 'Браузер заблокировал окно входа — разреши всплывающие окна для сайта.', offline: 'Нет связи с сервером. Проверь интернет и попробуй ещё раз.',
+const ERR_TEXT = { 'app/no-account': 'На телефоне нет Google-аккаунта. Добавь его в Настройках Android → Аккаунты и попробуй снова.', warmfail: 'Не удалось связаться с Google — интернет слишком медленный. Нажми «Войти через Google» ещё раз.', popup: 'Браузер заблокировал окно входа — разреши всплывающие окна для сайта.', offline: 'Нет связи с сервером. Проверь интернет и попробуй ещё раз.',
   'auth/unauthorized-domain': 'Этот адрес сайта не добавлен в Firebase (Authorized domains).', 'auth/operation-not-allowed': 'Вход через Google не включён в Firebase.', 'auth/configuration-not-found': 'Вход ещё не настроен в Firebase (Authentication → Get started → Google).',
   'permission-denied': 'Сервер не дал сохранить прогресс — проверь правила Firestore.' };
 function drawAccount() {
@@ -661,13 +683,13 @@ function drawAccount() {
     return;
   }
   const busy = (!st.ready && Cloud.p) || st.popup === 'wait';
-  const label = st.popup === 'wait' ? 'Подключаемся к Google…' : 'Войти через Google';
+  const label = st.popup === 'wait' ? (Cloud.inApp ? 'Входим…' : 'Подключаемся к Google…') : 'Войти через Google';
   box.innerHTML = `<p class="muted acc-note">Войди, чтобы уроки, рекорды и настройки сохранялись в аккаунте и были одинаковыми на телефоне и компьютере. Без входа всё работает как раньше.</p>
     <div class="acc-btns">
-      <button class="btn acc-g" id="accG"${Cloud.inApp || busy ? ' disabled' : ''}${st.popup === 'wait' ? ' aria-busy="true"' : ''}>${G}<span>${label}</span></button>
+      <button class="btn acc-g" id="accG"${busy ? ' disabled' : ''}${st.popup === 'wait' ? ' aria-busy="true"' : ''}>${G}<span>${label}</span></button>
       <button class="btn acc-tg" disabled title="Скоро">${TG}<span>Telegram — скоро</span></button>
     </div>
-    ${Cloud.inApp ? '<p class="muted acc-note">В приложении для Android вход появится в следующем обновлении. Пока можно войти на сайте.</p>' : ''}${st.popup === 'wait' ? '<p class="muted acc-note">Интернет медленный — готовим окно входа, это может занять до полминуты.</p>' : ''}${err}`;
+    ${st.popup === 'wait' && !Cloud.inApp ? '<p class="muted acc-note">Интернет медленный — готовим окно входа, это может занять до полминуты.</p>' : ''}${err}`;
   const g = $('#accG'); if (g) g.onclick = () => Cloud.signIn();
 }
 
@@ -709,7 +731,7 @@ syncSound();
 applyTheme();
 route();
 /* уже входили — после загрузки страницы подтягиваем прогресс из аккаунта */
-try { if (localStorage.getItem(CLOUD_FLAG) && !Cloud.inApp) addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => Cloud.load().catch(() => {}), { timeout: 2000 }), { once: true }); } catch (e) { /* ignore */ }
+try { if (localStorage.getItem(CLOUD_FLAG)) addEventListener('load', () => (window.requestIdleCallback || setTimeout)(() => Cloud.load().catch(() => {}), { timeout: 2000 }), { once: true }); } catch (e) { /* ignore */ }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor) { // в APK всё и так внутри
   navigator.serviceWorker.register('sw.js').catch(() => { /* в песочнице недоступно */ });
 }

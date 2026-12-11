@@ -14,7 +14,11 @@ rsync -a --delete --exclude node_modules --exclude www --exclude dist \
   --exclude android/app/build --exclude android/build --exclude android/.gradle \
   --exclude android/app/src/main/assets/public --exclude android/local.properties "$HERE/" "$B/"
 cd "$B"
-[ -d node_modules/@capacitor/android ] || npm ci --silent
+# пакеты ставим заново, когда поменялся package-lock.json (например, добавили плагин)
+LOCK=$(shasum package-lock.json | cut -d' ' -f1)
+if [ ! -d node_modules/@capacitor/android ] || [ "$(cat node_modules/.lock-sha 2>/dev/null)" != "$LOCK" ]; then
+  npm ci --silent && echo "$LOCK" > node_modules/.lock-sha
+fi
 SITE="$SITE" node copy-web.mjs
 npx cap sync android
 echo "sdk.dir=$ANDROID_HOME" > android/local.properties

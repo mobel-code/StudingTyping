@@ -2,7 +2,7 @@
    Модуль грузится только когда нужен: открыли настройки или уже входили раньше. */
 import { initializeApp } from '../vendor/firebase/firebase-app.js';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserPopupRedirectResolver,
-  GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from '../vendor/firebase/firebase-auth.js';
+  GoogleAuthProvider, signInWithPopup, signInWithCredential, signOut, onAuthStateChanged } from '../vendor/firebase/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc } from '../vendor/firebase/firebase-firestore-lite.js';
 
 /* настройки веб-приложения Firebase — не секрет, доступ к данным ограничивают правила Firestore */
@@ -16,7 +16,12 @@ const CONFIG = {
 };
 
 const app = initializeApp(CONFIG);
-const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
+/* в приложении для Android окно входа не нужно: вход делает сам Android, сюда приходит готовый ключ (idToken) */
+const IN_APP = !!window.Capacitor;
+export const GOOGLE_WEB_CLIENT_ID = '937125597064-bialj58k3jpusu117nrcmo9cdao8duks.apps.googleusercontent.com';
+const auth = initializeAuth(app, IN_APP
+  ? { persistence: [indexedDBLocalPersistence, browserLocalPersistence] }
+  : { persistence: [indexedDBLocalPersistence, browserLocalPersistence], popupRedirectResolver: browserPopupRedirectResolver });
 const db = getFirestore(app);
 
 /* На компьютере Firebase загружает служебный скрипт Google (apis.google.com) только в момент нажатия «Войти».
@@ -24,6 +29,7 @@ const db = getFirestore(app);
    и окно входа не появляется. Поэтому готовим всё заранее, пока открыты настройки. */
 let warm = null;
 export function prepareSignIn() {
+  if (IN_APP) return Promise.resolve(true);
   if (!warm) {
     const init = Promise.resolve(auth._popupRedirectResolver && auth._popupRedirectResolver._initialize(auth));
     const limit = new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 40000));
@@ -105,5 +111,9 @@ export function flush() { if (auth.currentUser) { clearTimeout(pushT); push().ca
 export async function signInGoogle() {
   const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
   await signInWithPopup(auth, p);
+}
+/* Android: Google уже подтвердил аккаунт, отдаём его ключ в Firebase */
+export async function signInWithGoogleToken(idToken) {
+  await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
 }
 export async function logout() { clearTimeout(pushT); await signOut(auth); }
