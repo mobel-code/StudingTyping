@@ -604,7 +604,7 @@ const Cloud = {
   mod: null, p: null,
   inApp: !!window.Capacitor,   // в APK вход через Google делает сам Android (плагин SocialLogin)
   load() {
-    if (!this.p) this.p = import(new URL('js/cloud.js?v=33', document.baseURI).href)
+    if (!this.p) this.p = import(new URL('js/cloud.js?v=34', document.baseURI).href)
       .then(m => { this.mod = m; m.start(this); this.warm(); return m; })
       .catch(e => { this.p = null; this.set({ ready: true, sync: 'error', error: 'offline' }); throw e; });
     return this.p;
@@ -637,9 +637,14 @@ const Cloud = {
       this.set({ error: c === 'auth/popup-blocked' ? 'popup' : c === 'auth/network-request-failed' ? 'offline' : c || 'fail' });
     }
   },
+  /* плагин SocialLogin: в APK нет @capacitor/core, поэтому зовём его через мост Capacitor напрямую */
+  slApi() {
+    const call = m => (o = {}) => window.Capacitor.nativePromise('SocialLogin', m, o);
+    return { initialize: call('initialize'), login: call('login'), logout: call('logout') };
+  },
   /* Android: системное окно выбора Google-аккаунта → ключ (idToken) → вход в Firebase */
   async signInApp() {
-    const SL = this.sl || (this.sl = window.Capacitor.registerPlugin('SocialLogin'));
+    const SL = this.slApi();
     this.set({ popup: 'wait' });
     try {
       const m = await this.load();
@@ -656,7 +661,7 @@ const Cloud = {
     }
   },
   async signOut() {
-    if (this.inApp) { try { await (this.sl || (this.sl = window.Capacitor.registerPlugin('SocialLogin'))).logout({ provider: 'google' }); } catch (e) { /* ignore */ } }
+    if (this.inApp) { try { await this.slApi().logout({ provider: 'google' }); } catch (e) { /* ignore */ } }
     await (await this.load()).logout();
   },
 };
